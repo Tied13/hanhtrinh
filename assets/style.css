@@ -527,18 +527,7 @@ select:focus, textarea:focus, input:focus { outline: none; border-color: var(--a
     margin-bottom: 14px;
 }
 
-/* Explorer Controls & Grid */
-.explorer-controls {
-    display: grid;
-    grid-template-columns: 2fr 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 18px;
-}
-@media (max-width: 640px) {
-    .explorer-controls { grid-template-columns: 1fr; }
-}
-
-.explorer-grid {
+.more-nearby-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: 14px;

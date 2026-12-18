@@ -1,19 +1,20 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/nearby.php';
 
 $input = json_decode(file_get_contents('php://input'), true) ?? [];
 
-$ageGroup  = $input['ageGroup'] ?? '18-22';
-$lat       = isset($input['lat']) ? (float)$input['lat'] : 10.7769;
-$lng       = isset($input['lng']) ? (float)$input['lng'] : 106.7009;
-$emotion   = $input['emotion'] ?? 'normal'; // joyful, normal, moody, sad, exhausted, frustrated
-$reason    = $input['reason'] ?? 'skip';    // work, love, family, none, skip
-$note      = mb_strtolower($input['note'] ?? '', 'UTF-8');
-$battery   = $input['battery'] ?? 'half';   // low, half, full
-$companion = $input['companion'] ?? 'solo'; // solo, couple, group
-$weather   = $input['weather'] ?? 'cool';   // rainy, hot, cool
+$ageGroup   = $input['ageGroup'] ?? '18-22';
+$lat        = isset($input['lat']) ? (float)$input['lat'] : 10.7769;
+$lng        = isset($input['lng']) ? (float)$input['lng'] : 106.7009;
+$emotion    = $input['emotion'] ?? 'normal';
+$reason     = $input['reason'] ?? 'skip';
+$note       = mb_strtolower($input['note'] ?? '', 'UTF-8');
+$battery    = $input['battery'] ?? 'half';
+$companion  = $input['companion'] ?? 'solo';
+$weather    = $input['weather'] ?? 'cool';
 $excludeIds = $input['excludeIds'] ?? [];
-$hour      = (isset($input['hour']) && $input['hour'] !== '' && $input['hour'] !== null)
+$hour       = (isset($input['hour']) && $input['hour'] !== '' && $input['hour'] !== null)
     ? (int)$input['hour']
     : (int)date('G');
 
@@ -49,7 +50,7 @@ function mapEmotionGroup(string $emotion, string $reason, string $note, int $hou
     if ($emotion === 'joyful') {
         return [10, 'Vui rạng rỡ / Năng lượng cao', false];
     }
-    if (in_array($emotion, ['normal', 'moody']) && in_array($reason, ['none', 'empty_bored']) || ($emotion === 'moody' && $reason === 'skip')) {
+    if ((in_array($emotion, ['normal', 'moody']) && in_array($reason, ['none', 'empty_bored'])) || ($emotion === 'moody' && $reason === 'skip')) {
         return [3, 'Trống rỗng / Chán không lý do', false];
     }
 
@@ -64,10 +65,38 @@ function haversineKm(float $lat1, float $lng1, float $lat2, float $lng2): float 
     return round($earthRadius * 2 * atan2(sqrt($a), sqrt(1 - $a)), 2);
 }
 
-[$groupId, $groupName, $isLateNight] = mapEmotionGroup($emotion, $reason, $note, $hour);
-$places = require __DIR__ . '/../data/places.php';
+function isPlaceOpenAtHour(array $p, int $hour, bool $isLateNight): bool {
+    if ($p['is_24h']) return true;
+    if ($isLateNight) return false;
+    $open  = (int)$p['open_hour'];
+    $close = (int)$p['close_hour'];
+    if ($hour >= $open && $hour < $close) return true;
+    if ($close > 24 && ($hour + 24) < $close) return true;
+    return false;
+}
 
-// Đọc feedback cộng đồng để gắn điểm đánh giá lên địa điểm
+[$groupId, $groupName, $isLateNight] = mapEmotionGroup($emotion, $reason, $note, $hour);
+$curatedPlaces = require __DIR__ . '/../data/places.php';
+foreach ($curatedPlaces as &$cp) {
+    $cp['source'] = 'curated';
+}
+unset($cp);
+
+// Lấy thêm điểm thực tế quanh tọa độ người dùng từ OpenStreetMap Overpass
+$livePlaces = fetchLiveNearbyPlaces($lat, $lng, $groupId, $companion, $weather, $isLateNight, 3500);
+
+// Gộp kho địa điểm và loại trùng tên
+$places = $curatedPlaces;
+$seenNames = array_map(fn($p) => mb_strtolower($p['name'], 'UTF-8'), $curatedPlaces);
+foreach ($livePlaces as $lp) {
+    $normName = mb_strtolower($lp['name'], 'UTF-8');
+    if (!in_array($normName, $seenNames, true)) {
+        $places[] = $lp;
+        $seenNames[] = $normName;
+    }
+}
+
+// Đọc feedback cộng đồng
 $fbFile = __DIR__ . '/../data/feedback.json';
 $feedbacks = file_exists($fbFile) ? (json_decode(file_get_contents($fbFile), true) ?? []) : [];
 $fbStats = [];
@@ -83,6 +112,7 @@ foreach ($feedbacks as $fb) {
 
 foreach ($places as &$p) {
     $p['distance_km'] = haversineKm($lat, $lng, $p['lat'], $p['lng']);
+    $p['gmaps_search_url'] = 'https://www.google.com/maps/search/?api=1&query=' . urlencode($p['name'] . ' ' . $p['address']);
     $pid = $p['id'];
     if (isset($fbStats[$pid])) {
         $cnt = $fbStats[$pid]['count'];
@@ -117,19 +147,12 @@ function filterPlaces(
         if (!in_array($groupId, $p['emotions']) && $groupId !== 11) return false;
         if (!in_array($companion, $p['companions'])) return false;
 
-        // Ràng buộc chống ồn / im lặng
         if ($companion === 'couple' && in_array($groupId, [2, 4, 7, 8]) && $p['noise_level'] === 'lively') return false;
         if ($companion === 'group' && in_array($groupId, [1, 2, 6, 8]) && $p['noise_level'] === 'quiet') return false;
         if ($battery === 'low' && $p['noise_level'] === 'lively') return false;
 
-        // Lớp 2: Thời gian thực
-        if ($isLateNight) {
-            if (!$p['is_24h']) return false;
-        } else {
-            if (!$p['is_24h'] && ($hour < $p['open_hour'] || $hour >= $p['close_hour'])) return false;
-        }
+        if (!isPlaceOpenAtHour($p, $hour, $isLateNight)) return false;
 
-        // Lớp 3: Thời tiết & Bán kính
         if ($p['distance_km'] > $maxRadiusKm) return false;
         if ($strictWeather) {
             if ($weather === 'rainy' && !$p['indoor']) return false;
@@ -144,24 +167,31 @@ $results = filterPlaces($places, $groupId, $companion, $ageGroup, $battery, $wea
 $fallbackNote = null;
 
 if (empty($results)) {
-    for ($r = $baseRadius + 1.0; $r <= 8.0; $r += 1.0) {
+    for ($r = $baseRadius + 1.0; $r <= 9.0; $r += 1.0) {
         $results = filterPlaces($places, $groupId, $companion, $ageGroup, $battery, $weather, $hour, $isLateNight, $r, true);
         if (!empty($results)) {
-            $fallbackNote = "Mình đã nhẹ nhàng nới rộng bán kính lên {$r} km để tìm được góc phù hợp nhất cho bạn lúc này nhé.";
+            $fallbackNote = "Mình đã nhẹ nhàng nới rộng bán kính lên {$r} km để tìm được góc phù hợp nhất quanh bạn lúc này nhé.";
             break;
         }
     }
 }
 
+// Fallback nếu người dùng ở khu vực xa chưa có trong kho curated: ưu tiên điểm mở cửa & gần nhất
 if (empty($results)) {
-    $results = array_values(array_filter($places, fn($p) => !($ageGroup === 'under18' && $p['age_restricted'])));
-    $fallbackNote = "Hiện tại các điểm theo đúng khung giờ hoặc thời tiết đang tạm kín, mình gợi ý bạn vài không gian dự phòng dễ chịu nhé.";
+    $results = array_values(array_filter($places, fn($p) =>
+        !($ageGroup === 'under18' && $p['age_restricted'])
+        && isPlaceOpenAtHour($p, $hour, $isLateNight)
+        && ($weather !== 'rainy' || $p['indoor'])
+    ));
+    usort($results, fn($a, $b) => $a['distance_km'] <=> $b['distance_km']);
+    $results = array_slice($results, 0, 8);
+    $fallbackNote = "Mình đã mở rộng tiêu chí để gợi ý các điểm gần vị trí của bạn nhất và đang mở cửa.";
 }
 
-// Chấm điểm ưu tiên (mưa ưu tiên cửa kính & đồ nóng; dưới 22t ưu tiên giá mềm; gần hơn ưu tiên hơn)
+// Chấm điểm ưu tiên
 usort($results, function ($a, $b) use ($weather, $ageGroup) {
-    $scoreA = -$a['distance_km'];
-    $scoreB = -$b['distance_km'];
+    $scoreA = -$a['distance_km'] + (($a['source'] === 'curated') ? 0.8 : 0);
+    $scoreB = -$b['distance_km'] + (($b['source'] === 'curated') ? 0.8 : 0);
 
     if ($weather === 'rainy') {
         $scoreA += ($a['has_glass_rain_view'] ? 2.0 : 0) + ($a['warm_food'] ? 1.5 : 0);
@@ -174,8 +204,7 @@ usort($results, function ($a, $b) use ($weather, $ageGroup) {
     return $scoreB <=> $scoreA;
 });
 
-// Sắp xếp thành lộ trình 3 chặng hợp lý: eat -> chill -> activity
-$stageOrder = ['eat' => 1, 'chill' => 2, 'activity' => 3];
+// Lộ trình 3 chặng chính
 $picked = [];
 $usedIds = [];
 $pool = array_values(array_filter($results, fn($p) => !in_array($p['id'], $excludeIds)));
@@ -198,6 +227,18 @@ foreach ($pool as $p) {
     }
 }
 
+// Lấy thêm tối đa 6 điểm gợi ý gần khu vực đó ngoài 3 chặng chính
+$moreNearby = [];
+$allCandidates = array_values(array_filter($places, fn($p) =>
+    !in_array($p['id'], $usedIds)
+    && !($ageGroup === 'under18' && $p['age_restricted'])
+    && isPlaceOpenAtHour($p, $hour, $isLateNight)
+    && ($weather !== 'rainy' || $p['indoor'])
+    && $p['distance_km'] <= 6.0
+));
+usort($allCandidates, fn($a, $b) => $a['distance_km'] <=> $b['distance_km']);
+$moreNearby = array_slice($allCandidates, 0, 6);
+
 // Tính tổng quãng đường lộ trình
 $totalRouteKm = 0.0;
 $prevLat = $lat;
@@ -211,26 +252,7 @@ foreach ($picked as &$stop) {
 }
 unset($stop);
 $totalRouteKm = round($totalRouteKm, 2);
-$estMinutes = (int)max(5, round($totalRouteKm * 3.5)); // ước lượng di chuyển ~17km/h nội đô
-
-// Ghi nhận DA Analytics (ẩn danh)
-$analyticsFile = __DIR__ . '/../data/analytics.json';
-$analytics = file_exists($analyticsFile) ? (json_decode(file_get_contents($analyticsFile), true) ?? []) : [];
-$analytics[] = [
-    'emotionGroupId' => $groupId,
-    'emotionGroupName' => $groupName,
-    'ageGroup' => $ageGroup,
-    'companion' => $companion,
-    'weather' => $weather,
-    'battery' => $battery,
-    'fallbackUsed' => $fallbackNote !== null,
-    'hour' => $hour,
-    'createdAt' => date('c'),
-];
-if (count($analytics) > 500) {
-    $analytics = array_slice($analytics, -500);
-}
-@file_put_contents($analyticsFile, json_encode($analytics, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+$estMinutes = (int)max(5, round($totalRouteKm * 3.5));
 
 $careNote = null;
 if (in_array($emotion, ['sad', 'exhausted']) && in_array($reason, ['love', 'family'])) {
@@ -246,5 +268,7 @@ echo json_encode([
     'fallbackNote' => $fallbackNote,
     'totalRouteKm' => $totalRouteKm,
     'estMinutes' => $estMinutes,
+    'liveMapCount' => count($livePlaces),
     'places' => $picked,
+    'moreNearby' => $moreNearby,
 ], JSON_UNESCAPED_UNICODE);

@@ -22,7 +22,7 @@ const CLOUD_WHISPERS = {
     2: '☁️ Mây trôi chậm lại một chút để lắng nghe câu chuyện của bạn.',
     3: '☁️ Mức pin hôm nay thế nào cũng ổn, chỉ cần chọn đúng nhịp của bạn.',
     4: '☁️ Đi một mình hay đi cùng ai đều có nét bình yên riêng.',
-    5: '☁️ Đám mây đang gom góp những điểm dừng dịu dàng nhất cho bạn...'
+    5: '☁️ Đám mây đang tìm kiếm những điểm dừng chân gần bạn nhất...'
 };
 
 const EMOTIONS = [
@@ -109,7 +109,6 @@ function applyAtmosphere() {
     }
 }
 
-// Fetch Live Weather from Open-Meteo API via PHP proxy
 async function fetchLiveWeather(lat, lng) {
     const pillText = document.getElementById('live-weather-text');
     try {
@@ -124,7 +123,6 @@ async function fetchLiveWeather(lat, lng) {
     }
 }
 
-// Theme switcher
 document.querySelectorAll('#theme-options .opt-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         document.querySelectorAll('#theme-options .opt-btn').forEach(b => b.classList.remove('active'));
@@ -144,7 +142,6 @@ document.getElementById('districtFallback').addEventListener('change', e => {
     fetchLiveWeather(lat, lng);
 });
 
-// GPS + Nominatim Reverse Geocoding
 document.getElementById('btn-gps').addEventListener('click', () => {
     const status = document.getElementById('gps-status');
     if (!navigator.geolocation) {
@@ -318,7 +315,6 @@ async function submitJourney(isShuffle = false) {
     state.lastPlaces = res.places;
     state.excludeIds = [...new Set([...state.excludeIds, ...res.places.map(p => p.id)])];
 
-    // Gọi OSRM API để lấy lộ trình đường phố thực tế
     const routePoints = [[state.lat, state.lng], ...res.places.map(p => [p.lat, p.lng])];
     let osrm = { source: 'fallback', geometry: routePoints };
     try {
@@ -360,12 +356,13 @@ async function submitJourney(isShuffle = false) {
     const routeSrc = osrm.source === 'osrm' ? 'Đường thực tế OSRM' : 'Ước lượng';
 
     document.getElementById('route-summary').innerHTML = `
-        <span>🗺️ <strong>Lộ trình:</strong> ${res.places.length} điểm dừng</span>
+        <span>🗺️ <strong>Lộ trình:</strong> ${res.places.length} điểm chính</span>
         <span>📏 <strong>Quãng đường (${routeSrc}):</strong> ~${totalKm} km</span>
         <span>🛵 <strong>Di chuyển:</strong> ~${estMin} phút</span>
+        ${res.liveMapCount > 0 ? `<span>📡 <strong>Điểm quanh đây trên bản đồ:</strong> +${res.liveMapCount} điểm</span>` : ''}
     `;
 
-    setTimeout(() => renderMapAndPlaces(res.places, osrm.geometry), 280);
+    setTimeout(() => renderMapAndPlaces(res.places, res.moreNearby || [], osrm.geometry), 280);
 }
 
 function shuffleJourney() {
@@ -374,16 +371,16 @@ function shuffleJourney() {
 
 function copyItinerary() {
     if (!state.lastPlaces.length) return;
-    const lines = state.lastPlaces.map((p, i) => `${i + 1}. ${p.name} (${p.district}) — ${p.address}`);
+    const lines = state.lastPlaces.map((p, i) => `${i + 1}. ${p.name} (${p.district}) — ${p.address}\n   Google Maps: ${p.gmaps_search_url}`);
     const text = `🌿 Lịch trình Web Hành Trình của mình hôm nay:\n${lines.join('\n')}`;
     navigator.clipboard?.writeText(text).then(() => {
-        showToast('📋 Đã sao chép lịch trình vào bộ nhớ tạm!');
+        showToast('📋 Đã sao chép lịch trình kèm link Google Maps!');
     }).catch(() => {
         showToast('Không thể sao chép tự động trên trình duyệt này.');
     });
 }
 
-function renderMapAndPlaces(places, routeGeometry) {
+function renderMapAndPlaces(places, moreNearby, routeGeometry) {
     if (mapInstance) mapInstance.remove();
     mapInstance = L.map('map').setView([state.lat, state.lng], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -396,14 +393,18 @@ function renderMapAndPlaces(places, routeGeometry) {
     list.innerHTML = '';
 
     places.forEach((p, idx) => {
-        L.marker([p.lat, p.lng]).addTo(mapInstance).bindPopup(`<b>Điểm ${idx + 1}: ${p.name}</b><br>${p.distance_km} km`);
+        const gmapsDir = `https://www.google.com/maps/dir/?api=1&origin=${state.lat},${state.lng}&destination=${p.lat},${p.lng}`;
+        const gmapsView = p.gmaps_search_url || `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+
+        L.marker([p.lat, p.lng]).addTo(mapInstance).bindPopup(
+            `<b>Điểm ${idx + 1}: ${p.name}</b><br>${p.distance_km} km<br><a href="${gmapsView}" target="_blank">Mở trên Google Maps</a>`
+        );
 
         const stageLabel = STAGE_LABELS[p.stage] || `Điểm dừng ${idx + 1}`;
         const ratingBadge = p.avg_stars
             ? `<span class="badge">⭐ ${p.avg_stars}/5 (${p.mood_fit_pct}% hợp mood)</span>`
             : '';
         const vibeHtml = (p.vibe_tags || []).map(t => `<span class="badge">${t}</span>`).join('');
-        const gmapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${state.lat},${state.lng}&destination=${p.lat},${p.lng}`;
 
         const card = document.createElement('div');
         card.className = 'place-card';
@@ -425,9 +426,10 @@ function renderMapAndPlaces(places, routeGeometry) {
             ${p.suggested_activity ? `<p style="margin: 6px 0; font-size: 0.9rem;">✨ <em>Gợi ý nhỏ: ${p.suggested_activity}</em></p>` : ''}
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:12px;">
                 <small style="color:var(--muted);">📍 ${p.address}</small>
-                <div style="display:flex; gap:8px;">
-                    <a href="${gmapsUrl}" target="_blank" class="btn-secondary" style="padding:7px 14px; font-size:0.85rem; text-decoration:none;">🧭 Chỉ đường</a>
-                    <button type="button" class="btn-primary btn-fb" style="padding:7px 14px; font-size:0.85rem;">⭐ Đánh giá</button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <a href="${gmapsView}" target="_blank" class="btn-secondary" style="padding:7px 12px; font-size:0.84rem; text-decoration:none;">🗺️ Xem Google Maps</a>
+                    <a href="${gmapsDir}" target="_blank" class="btn-secondary" style="padding:7px 12px; font-size:0.84rem; text-decoration:none;">🧭 Chỉ đường</a>
+                    <button type="button" class="btn-primary btn-fb" style="padding:7px 14px; font-size:0.84rem;">⭐ Đánh giá</button>
                 </div>
             </div>
         `;
@@ -435,58 +437,59 @@ function renderMapAndPlaces(places, routeGeometry) {
         list.appendChild(card);
     });
 
+    // Hiển thị thêm các điểm gần khu vực của bạn
+    const moreSection = document.getElementById('more-nearby-section');
+    const moreGrid = document.getElementById('more-nearby-grid');
+    moreGrid.innerHTML = '';
+
+    if (moreNearby.length > 0) {
+        moreSection.classList.remove('hidden');
+        moreNearby.forEach((p, idx) => {
+            const gmapsDir = `https://www.google.com/maps/dir/?api=1&origin=${state.lat},${state.lng}&destination=${p.lat},${p.lng}`;
+            const gmapsView = p.gmaps_search_url || `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+
+            L.circleMarker([p.lat, p.lng], {
+                radius: 7,
+                color: '#527960',
+                fillColor: '#84a98c',
+                fillOpacity: 0.85
+            }).addTo(mapInstance).bindPopup(
+                `<b>${p.name}</b><br>${p.distance_km} km<br><a href="${gmapsView}" target="_blank">Xem trên Google Maps</a>`
+            );
+
+            const card = document.createElement('div');
+            card.className = 'place-card';
+            card.style.marginBottom = '0';
+            card.style.animationDelay = `${(idx + 3) * 80}ms`;
+            const vibes = (p.vibe_tags || []).map(v => `<span class="badge">${v}</span>`).join('');
+            card.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                    <strong style="font-size:0.98rem;">${p.name}</strong>
+                    <span class="badge">${p.distance_km} km</span>
+                </div>
+                <div style="margin:6px 0;">
+                    <span class="badge">${p.category}</span>
+                    <span class="badge">${p.district}</span>
+                    ${vibes}
+                </div>
+                <p style="font-size:0.86rem; color:var(--muted); margin:6px 0;">${p.description}</p>
+                <small style="display:block; color:var(--muted); margin-bottom:10px;">📍 ${p.address}</small>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <a href="${gmapsView}" target="_blank" class="btn-secondary" style="padding:6px 11px; font-size:0.82rem; text-decoration:none;">🗺️ Google Maps</a>
+                    <a href="${gmapsDir}" target="_blank" class="btn-secondary" style="padding:6px 11px; font-size:0.82rem; text-decoration:none;">🧭 Chỉ đường</a>
+                </div>
+            `;
+            moreGrid.appendChild(card);
+        });
+    } else {
+        moreSection.classList.add('hidden');
+    }
+
     if (routeGeometry && routeGeometry.length > 1) {
         const line = L.polyline(routeGeometry, { color: '#527960', weight: 4.5, opacity: 0.85 }).addTo(mapInstance);
         mapInstance.fitBounds(line.getBounds(), { padding: [30, 30] });
     }
 }
-
-// Switch between Hành trình & Khám phá địa điểm
-function switchMainView(view) {
-    document.getElementById('tab-journey').classList.toggle('active', view === 'journey');
-    document.getElementById('tab-explore').classList.toggle('active', view === 'explore');
-    document.getElementById('view-journey').classList.toggle('hidden', view !== 'journey');
-    document.getElementById('view-explore').classList.toggle('hidden', view !== 'explore');
-    if (view === 'explore') loadExplorerPlaces();
-}
-
-async function loadExplorerPlaces() {
-    const q = document.getElementById('exp-search').value;
-    const district = document.getElementById('exp-district').value;
-    const stage = document.getElementById('exp-stage').value;
-
-    const params = new URLSearchParams({ q, district, stage });
-    const res = await fetch(`api/places.php?${params}`).then(r => r.json());
-    document.getElementById('explorer-count').textContent = `Tìm thấy ${res.total} điểm đến phù hợp`;
-
-    const grid = document.getElementById('explorer-grid');
-    grid.innerHTML = '';
-    res.places.forEach((p, idx) => {
-        const card = document.createElement('div');
-        card.className = 'place-card';
-        card.style.marginBottom = '0';
-        card.style.animationDelay = `${idx * 40}ms`;
-        const rating = p.avg_stars ? `<span class="badge">⭐ ${p.avg_stars}/5</span>` : '';
-        const vibes = (p.vibe_tags || []).map(v => `<span class="badge">${v}</span>`).join('');
-        card.innerHTML = `
-            <strong style="font-size:1.02rem;">${p.name}</strong>
-            <div style="margin:6px 0;">
-                <span class="badge">${p.district}</span>
-                <span class="badge">${p.category}</span>
-                ${p.is_24h ? '<span class="badge">🌙 24h</span>' : ''}
-                ${rating}
-                ${vibes}
-            </div>
-            <p style="font-size:0.88rem; color:var(--muted); margin:6px 0;">${p.description}</p>
-            <small style="color:var(--muted);">📍 ${p.address}</small>
-        `;
-        grid.appendChild(card);
-    });
-}
-
-document.getElementById('exp-search').addEventListener('input', loadExplorerPlaces);
-document.getElementById('exp-district').addEventListener('change', loadExplorerPlaces);
-document.getElementById('exp-stage').addEventListener('change', loadExplorerPlaces);
 
 // Feedback modal
 let selectedMoodFit = '';
@@ -542,6 +545,5 @@ async function submitFeedback() {
     closeFeedback();
 }
 
-// Khởi chạy ban đầu: tải thời tiết thực tế & áp dụng bầu trời
 applyAtmosphere();
 fetchLiveWeather(state.lat, state.lng);
