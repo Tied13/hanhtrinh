@@ -12,6 +12,7 @@ $note      = mb_strtolower($input['note'] ?? '', 'UTF-8');
 $battery   = $input['battery'] ?? 'half';   // low, half, full
 $companion = $input['companion'] ?? 'solo'; // solo, couple, group
 $weather   = $input['weather'] ?? 'cool';   // rainy, hot, cool
+$excludeIds = $input['excludeIds'] ?? [];
 $hour      = (isset($input['hour']) && $input['hour'] !== '' && $input['hour'] !== null)
     ? (int)$input['hour']
     : (int)date('G');
@@ -177,8 +178,11 @@ usort($results, function ($a, $b) use ($weather, $ageGroup) {
 $stageOrder = ['eat' => 1, 'chill' => 2, 'activity' => 3];
 $picked = [];
 $usedIds = [];
+$pool = array_values(array_filter($results, fn($p) => !in_array($p['id'], $excludeIds)));
+if (empty($pool)) $pool = $results;
+
 foreach (['eat', 'chill', 'activity'] as $stage) {
-    foreach ($results as $p) {
+    foreach ($pool as $p) {
         if ($p['stage'] === $stage && !in_array($p['id'], $usedIds)) {
             $picked[] = $p;
             $usedIds[] = $p['id'];
@@ -186,7 +190,7 @@ foreach (['eat', 'chill', 'activity'] as $stage) {
         }
     }
 }
-foreach ($results as $p) {
+foreach ($pool as $p) {
     if (count($picked) >= 3) break;
     if (!in_array($p['id'], $usedIds)) {
         $picked[] = $p;

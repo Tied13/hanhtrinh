@@ -2,22 +2,22 @@
 
 :root {
     --bg: #eef3ee;
-    --sky-top: #dce8e0;
+    --sky-top: #d7e5dc;
     --sky-bottom: #f6efe6;
-    --cloud-color: rgba(255, 255, 255, 0.85);
-    --card: rgba(255, 255, 255, 0.82);
-    --text: #252b27;
-    --muted: #5e6b63;
+    --cloud-color: rgba(255, 255, 255, 0.86);
+    --card: rgba(255, 255, 255, 0.84);
+    --text: #232925;
+    --muted: #5d6a62;
     --accent: #527960;
     --accent-hover: #3f604b;
     --accent-soft: rgba(82, 121, 96, 0.12);
     --border: rgba(37, 43, 39, 0.09);
-    --shadow: 0 22px 55px rgba(31, 41, 35, 0.07);
+    --shadow: 0 22px 55px rgba(31, 41, 35, 0.08);
 }
 
 body.theme-male {
     --bg: #e8eff6;
-    --sky-top: #cfe0f0;
+    --sky-top: #c9dced;
     --sky-bottom: #edf3f8;
     --accent: #3d6480;
     --accent-hover: #2d4d65;
@@ -26,7 +26,7 @@ body.theme-male {
 
 body.theme-female {
     --bg: #faf0ef;
-    --sky-top: #f6d9d9;
+    --sky-top: #f5d7d8;
     --sky-bottom: #fbf3eb;
     --accent: #bd6a6d;
     --accent-hover: #a35255;
@@ -35,11 +35,32 @@ body.theme-female {
 
 body.theme-neutral {
     --bg: #eef3ee;
-    --sky-top: #dce8e0;
+    --sky-top: #d7e5dc;
     --sky-bottom: #f6efe6;
     --accent: #527960;
     --accent-hover: #3f604b;
     --accent-soft: rgba(82, 121, 96, 0.12);
+}
+
+/* Dynamic Weather & Night Sky Overrides */
+body.sky-rainy {
+    --sky-top: #b8c9d6;
+    --bg: #d9e3ea;
+    --sky-bottom: #e7ecef;
+    --cloud-color: rgba(242, 246, 250, 0.8);
+}
+
+body.sky-night {
+    --sky-top: #1d263b;
+    --bg: #29354f;
+    --sky-bottom: #384664;
+    --cloud-color: rgba(215, 224, 242, 0.22);
+    --card: rgba(255, 255, 255, 0.92);
+}
+
+body.sky-night .header h1,
+body.sky-night .header p {
+    color: #f0f4fa;
 }
 
 * { box-sizing: border-box; }
@@ -53,7 +74,71 @@ body {
     color: var(--text);
     line-height: 1.65;
     overflow-x: hidden;
-    transition: background 0.8s ease, color 0.3s ease;
+    transition: background 0.9s ease, color 0.3s ease;
+}
+
+/* Sticky Glass Navbar */
+.navbar {
+    position: sticky;
+    top: 0;
+    z-index: 900;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+    padding: 10px 20px;
+}
+
+.navbar-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.nav-brand {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nav-tabs {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.nav-tab {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.25s;
+}
+
+.nav-tab:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.7);
+}
+
+.nav-tab.active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 12px var(--accent-soft);
 }
 
 /* Sky & Natural Drifting Clouds */
@@ -70,8 +155,9 @@ body {
     background: var(--cloud-color);
     border-radius: 999px;
     filter: blur(2px);
-    box-shadow: 0 12px 35px rgba(255, 255, 255, 0.65);
+    box-shadow: 0 12px 35px rgba(255, 255, 255, 0.5);
     will-change: transform;
+    transition: background 0.8s ease;
 }
 
 .cloud-shape::before,
@@ -82,70 +168,14 @@ body {
     border-radius: 50%;
 }
 
-.cloud-shape::before {
-    width: 56%;
-    height: 135%;
-    top: -58%;
-    left: 16%;
-}
+.cloud-shape::before { width: 56%; height: 135%; top: -58%; left: 16%; }
+.cloud-shape::after { width: 42%; height: 105%; top: -38%; right: 16%; }
 
-.cloud-shape::after {
-    width: 42%;
-    height: 105%;
-    top: -38%;
-    right: 16%;
-}
-
-.cloud-1 {
-    width: 260px;
-    height: 76px;
-    top: 9%;
-    left: -18%;
-    opacity: 0.72;
-    animation: driftCloud 46s linear infinite;
-}
-
-.cloud-2 {
-    width: 340px;
-    height: 92px;
-    top: 24%;
-    left: -25%;
-    opacity: 0.55;
-    filter: blur(4px);
-    animation: driftCloud 64s linear infinite;
-    animation-delay: -22s;
-}
-
-.cloud-3 {
-    width: 210px;
-    height: 62px;
-    top: 62%;
-    left: -15%;
-    opacity: 0.65;
-    animation: driftCloud 52s linear infinite;
-    animation-delay: -34s;
-}
-
-.cloud-4 {
-    width: 390px;
-    height: 105px;
-    bottom: 8%;
-    left: -30%;
-    opacity: 0.48;
-    filter: blur(6px);
-    animation: driftCloud 76s linear infinite;
-    animation-delay: -12s;
-}
-
-.cloud-5 {
-    width: 180px;
-    height: 54px;
-    top: 42%;
-    left: -12%;
-    opacity: 0.6;
-    animation: driftCloud 40s linear infinite;
-    animation-delay: -8s;
-}
+.cloud-1 { width: 260px; height: 76px; top: 9%; left: -18%; opacity: 0.72; animation: driftCloud 46s linear infinite; }
+.cloud-2 { width: 340px; height: 92px; top: 24%; left: -25%; opacity: 0.55; filter: blur(4px); animation: driftCloud 64s linear infinite; animation-delay: -22s; }
+.cloud-3 { width: 210px; height: 62px; top: 62%; left: -15%; opacity: 0.65; animation: driftCloud 52s linear infinite; animation-delay: -34s; }
+.cloud-4 { width: 390px; height: 105px; bottom: 8%; left: -30%; opacity: 0.48; filter: blur(6px); animation: driftCloud 76s linear infinite; animation-delay: -12s; }
+.cloud-5 { width: 180px; height: 54px; top: 42%; left: -12%; opacity: 0.6; animation: driftCloud 40s linear infinite; animation-delay: -8s; }
 
 @keyframes driftCloud {
     0%   { transform: translateX(0) translateY(0); }
@@ -153,6 +183,34 @@ body {
     50%  { transform: translateX(76vw) translateY(4px); }
     75%  { transform: translateX(114vw) translateY(-8px); }
     100% { transform: translateX(148vw) translateY(0); }
+}
+
+/* Rain overlay when sky-rainy */
+.rain-layer {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    background-image: repeating-linear-gradient(
+        105deg,
+        transparent,
+        transparent 18px,
+        rgba(255, 255, 255, 0.25) 18px,
+        rgba(255, 255, 255, 0.25) 19px
+    );
+    background-size: 120px 120px;
+    transition: opacity 0.8s ease;
+}
+
+body.sky-rainy .rain-layer {
+    opacity: 0.5;
+    animation: rainFall 0.9s linear infinite;
+}
+
+@keyframes rainFall {
+    0% { background-position: 0 0; }
+    100% { background-position: -30px 120px; }
 }
 
 /* Cloud-carrying text whisper banner */
@@ -169,33 +227,51 @@ body {
     align-items: center;
     gap: 8px;
     padding: 8px 22px;
-    background: rgba(255, 255, 255, 0.78);
+    background: rgba(255, 255, 255, 0.84);
     backdrop-filter: blur(12px);
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    box-shadow: 0 8px 24px rgba(31, 41, 35, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow: 0 8px 24px rgba(31, 41, 35, 0.06);
     font-size: 0.88rem;
-    color: var(--muted);
+    color: var(--text);
     animation: cloudGlideText 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.live-weather-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.84rem;
+    font-weight: 600;
+    margin-bottom: 14px;
+}
+
+.pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #38a169;
+    animation: pulseLive 1.8s infinite;
+}
+
+@keyframes pulseLive {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.45); opacity: 0.5; }
+}
+
 @keyframes cloudGlideText {
-    0% {
-        opacity: 0;
-        transform: translateX(-28px) translateY(6px) scale(0.96);
-        filter: blur(6px);
-    }
-    100% {
-        opacity: 1;
-        transform: translateX(0) translateY(0) scale(1);
-        filter: blur(0);
-    }
+    0% { opacity: 0; transform: translateX(-28px) translateY(6px) scale(0.96); filter: blur(6px); }
+    100% { opacity: 1; transform: translateX(0) translateY(0) scale(1); filter: blur(0); }
 }
 
 .container {
-    max-width: 840px;
+    max-width: 880px;
     margin: 0 auto;
-    padding: 30px 18px 72px;
+    padding: 26px 18px 72px;
 }
 
 .header {
@@ -207,18 +283,13 @@ body {
 .header h1 {
     font-family: 'Playfair Display', serif;
     margin: 0 0 8px;
-    font-size: 2.3rem;
+    font-size: 2.35rem;
     letter-spacing: -0.02em;
     color: var(--accent);
 }
 
-.header p {
-    color: var(--muted);
-    margin: 0;
-    font-size: 0.98rem;
-}
+.header p { color: var(--muted); margin: 0; font-size: 0.98rem; }
 
-/* Step indicator & Progress bar */
 .step-dots {
     display: flex;
     justify-content: center;
@@ -230,20 +301,18 @@ body {
     width: 10px;
     height: 10px;
     border-radius: 999px;
-    background: var(--border);
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid var(--border);
     transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .step-dot.active {
     width: 30px;
     background: var(--accent);
-    box-shadow: 0 0 12px var(--accent-soft);
+    border-color: var(--accent);
 }
 
-.step-dot.done {
-    background: var(--accent);
-    opacity: 0.55;
-}
+.step-dot.done { background: var(--accent); opacity: 0.6; }
 
 .progress-wrap {
     background: rgba(255, 255, 255, 0.55);
@@ -262,13 +331,12 @@ body {
     transition: width 0.65s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Glassmorphism Card with gentle cloud float */
 .card {
     position: relative;
     background: var(--card);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.8);
     border-radius: 26px;
     padding: 30px;
     box-shadow: var(--shadow);
@@ -277,7 +345,7 @@ body {
 
 .card h2 {
     margin-top: 0;
-    font-size: 1.42rem;
+    font-size: 1.4rem;
     font-weight: 700;
     letter-spacing: -0.01em;
     animation: cloudTextAppear 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -285,72 +353,30 @@ body {
 
 .hidden { display: none !important; }
 
-/* Smooth organic cloud-inspired step transitions */
-.anim-enter-next {
-    animation: cloudStepInNext 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.anim-enter-prev {
-    animation: cloudStepInPrev 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.anim-exit {
-    animation: cloudStepOut 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
-}
+.anim-enter-next { animation: cloudStepInNext 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-enter-prev { animation: cloudStepInPrev 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-exit { animation: cloudStepOut 0.25s cubic-bezier(0.4, 0, 1, 1) forwards; }
 
 @keyframes cloudStepInNext {
-    0% {
-        opacity: 0;
-        transform: translateX(34px) translateY(6px) scale(0.98);
-        filter: blur(6px);
-    }
-    100% {
-        opacity: 1;
-        transform: translateX(0) translateY(0) scale(1);
-        filter: blur(0);
-    }
+    0% { opacity: 0; transform: translateX(34px) translateY(6px) scale(0.98); filter: blur(6px); }
+    100% { opacity: 1; transform: translateX(0) translateY(0) scale(1); filter: blur(0); }
 }
 
 @keyframes cloudStepInPrev {
-    0% {
-        opacity: 0;
-        transform: translateX(-34px) translateY(6px) scale(0.98);
-        filter: blur(6px);
-    }
-    100% {
-        opacity: 1;
-        transform: translateX(0) translateY(0) scale(1);
-        filter: blur(0);
-    }
+    0% { opacity: 0; transform: translateX(-34px) translateY(6px) scale(0.98); filter: blur(6px); }
+    100% { opacity: 1; transform: translateX(0) translateY(0) scale(1); filter: blur(0); }
 }
 
 @keyframes cloudStepOut {
-    0% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-        filter: blur(0);
-    }
-    100% {
-        opacity: 0;
-        transform: translateY(-10px) scale(0.985);
-        filter: blur(5px);
-    }
+    0% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    100% { opacity: 0; transform: translateY(-10px) scale(0.985); filter: blur(5px); }
 }
 
 @keyframes cloudTextAppear {
-    0% {
-        opacity: 0;
-        transform: translateY(12px) translateX(-10px);
-        filter: blur(5px);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0) translateX(0);
-        filter: blur(0);
-    }
+    0% { opacity: 0; transform: translateY(12px) translateX(-10px); filter: blur(5px); }
+    100% { opacity: 1; transform: translateY(0) translateX(0); filter: blur(0); }
 }
 
-/* Option Cards with smooth staggered cloud reveal */
 .grid-options {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
@@ -361,36 +387,22 @@ body {
 .opt-btn {
     padding: 14px 16px;
     border: 1.5px solid var(--border);
-    background: rgba(255, 255, 255, 0.88);
+    background: rgba(255, 255, 255, 0.9);
     border-radius: 16px;
     cursor: pointer;
     font-family: inherit;
     font-size: 0.95rem;
     font-weight: 500;
     color: var(--text);
-    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s, background 0.25s, box-shadow 0.28s;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s, background 0.25s, box-shadow 0.25s;
     text-align: left;
-    animation: cloudTextAppear 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: cloudTextAppear 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.opt-btn:hover {
-    transform: translateY(-3px);
-    border-color: var(--accent);
-    background: #fff;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
-}
+.opt-btn:hover { transform: translateY(-3px); border-color: var(--accent); background: #fff; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06); }
+.opt-btn.active { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; box-shadow: 0 8px 18px var(--accent-soft); transform: translateY(-2px); }
 
-.opt-btn.active {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    font-weight: 600;
-    box-shadow: 0 8px 18px var(--accent-soft);
-    transform: translateY(-2px);
-}
-
-/* Cloud-styled Healing Reply Bubble */
 .reply-box {
-    position: relative;
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), var(--accent-soft));
     border: 1px solid rgba(255, 255, 255, 0.9);
     border-left: 4px solid var(--accent);
@@ -402,13 +414,7 @@ body {
     animation: cloudGlideText 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.nav-actions {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    align-items: center;
-    margin-top: 18px;
-}
+.nav-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
 
 .btn-primary {
     background: linear-gradient(135deg, var(--accent), var(--accent-hover));
@@ -417,20 +423,17 @@ body {
     padding: 12px 24px;
     border-radius: 14px;
     font-family: inherit;
-    font-size: 0.98rem;
+    font-size: 0.96rem;
     cursor: pointer;
     font-weight: 600;
     box-shadow: 0 8px 20px var(--accent-soft);
-    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.24s;
+    transition: transform 0.24s, box-shadow 0.24s;
 }
 
-.btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.12);
-}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.14); }
 
 .btn-secondary {
-    background: rgba(255, 255, 255, 0.78);
+    background: rgba(255, 255, 255, 0.82);
     color: var(--muted);
     border: 1px solid var(--border);
     padding: 11px 18px;
@@ -438,112 +441,53 @@ body {
     font-family: inherit;
     cursor: pointer;
     font-size: 0.92rem;
-    transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: all 0.24s;
 }
 
-.btn-secondary:hover {
-    background: #fff;
-    color: var(--text);
-    border-color: var(--accent);
-    transform: translateY(-1px);
-}
+.btn-secondary:hover { background: #fff; color: var(--text); border-color: var(--accent); transform: translateY(-1px); }
 
 .form-row { margin-bottom: 16px; }
-.form-row label {
-    display: block;
-    font-weight: 600;
-    margin-bottom: 6px;
-    font-size: 0.93rem;
-}
+.form-row label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.93rem; }
 
 select, textarea, input {
     width: 100%;
     padding: 11px 14px;
     border: 1.5px solid var(--border);
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.94);
     font-family: inherit;
     font-size: 0.95rem;
     color: var(--text);
     transition: border-color 0.25s, box-shadow 0.25s;
 }
 
-select:focus, textarea:focus, input:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
-}
+select:focus, textarea:focus, input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
-/* Cloud Breathing Loading Screen */
-.loading-screen {
-    text-align: center;
-    padding: 58px 24px;
-}
+/* Cloud Breathing Loading */
+.loading-screen { text-align: center; padding: 58px 24px; }
+.cloud-loader { position: relative; width: 160px; height: 70px; margin: 0 auto 28px; animation: cloudHover 3s ease-in-out infinite; }
+.cloud-loader-body { width: 130px; height: 46px; margin: 18px auto 0; background: #fff; border-radius: 999px; box-shadow: 0 12px 32px var(--accent-soft); position: relative; }
+.cloud-loader-body::before, .cloud-loader-body::after { content: ''; position: absolute; background: #fff; border-radius: 50%; }
+.cloud-loader-body::before { width: 66px; height: 66px; top: -32px; left: 20px; }
+.cloud-loader-body::after { width: 48px; height: 48px; top: -20px; right: 20px; }
+@keyframes cloudHover { 0%, 100% { transform: translateY(0) scale(0.97); } 50% { transform: translateY(-10px) scale(1.04); } }
+.cloud-text-fade { animation: cloudTextAppear 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
-.cloud-loader {
-    position: relative;
-    width: 160px;
-    height: 70px;
-    margin: 0 auto 28px;
-    animation: cloudHover 3s ease-in-out infinite;
-}
-
-.cloud-loader-body {
-    width: 130px;
-    height: 46px;
-    margin: 18px auto 0;
-    background: #fff;
-    border-radius: 999px;
-    box-shadow: 0 12px 32px var(--accent-soft);
-    position: relative;
-}
-
-.cloud-loader-body::before,
-.cloud-loader-body::after {
-    content: '';
-    position: absolute;
-    background: #fff;
-    border-radius: 50%;
-}
-
-.cloud-loader-body::before {
-    width: 66px;
-    height: 66px;
-    top: -32px;
-    left: 20px;
-}
-
-.cloud-loader-body::after {
-    width: 48px;
-    height: 48px;
-    top: -20px;
-    right: 20px;
-}
-
-@keyframes cloudHover {
-    0%, 100% { transform: translateY(0) scale(0.97); }
-    50% { transform: translateY(-10px) scale(1.04); }
-}
-
-.cloud-text-fade {
-    animation: cloudTextAppear 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-/* Map & Route */
+/* Map & Timeline Itinerary */
 #map {
-    height: 360px;
+    height: 380px;
     border-radius: 18px;
     margin: 18px 0;
     border: 1px solid var(--border);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.06);
 }
 
 .route-summary {
     display: flex;
-    gap: 14px;
+    gap: 16px;
     flex-wrap: wrap;
-    padding: 14px 18px;
-    background: rgba(255, 255, 255, 0.72);
+    padding: 15px 18px;
+    background: rgba(255, 255, 255, 0.78);
     border: 1px solid rgba(255, 255, 255, 0.95);
     border-radius: 16px;
     margin-bottom: 16px;
@@ -552,20 +496,16 @@ select:focus, textarea:focus, input:focus {
 }
 
 .place-card {
-    background: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.92);
     border: 1.5px solid var(--border);
     border-radius: 18px;
     padding: 18px;
     margin-bottom: 14px;
-    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s, box-shadow 0.28s;
+    transition: transform 0.28s, border-color 0.25s, box-shadow 0.28s;
     animation: cloudTextAppear 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.place-card:hover {
-    transform: translateY(-4px);
-    border-color: var(--accent);
-    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.07);
-}
+.place-card:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.07); }
 
 .badge {
     display: inline-block;
@@ -587,7 +527,24 @@ select:focus, textarea:focus, input:focus {
     margin-bottom: 14px;
 }
 
-/* Modal Backdrop for 2-layer Feedback */
+/* Explorer Controls & Grid */
+.explorer-controls {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+@media (max-width: 640px) {
+    .explorer-controls { grid-template-columns: 1fr; }
+}
+
+.explorer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+}
+
+/* Modal & Toast */
 .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -600,18 +557,9 @@ select:focus, textarea:focus, input:focus {
     z-index: 1000;
     animation: fadeInModal 0.28s ease both;
 }
+@keyframes fadeInModal { from { opacity: 0; } to { opacity: 1; } }
 
-@keyframes fadeInModal {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-.modal-card {
-    width: 100%;
-    max-width: 520px;
-    margin: 0;
-    animation: cloudTextAppear 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
+.modal-card { width: 100%; max-width: 520px; margin: 0; animation: cloudTextAppear 0.38s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 .tag-pill {
     display: inline-block;
@@ -624,20 +572,23 @@ select:focus, textarea:focus, input:focus {
     background: #fff;
     transition: all 0.2s;
 }
-
 .tag-pill:hover { border-color: var(--accent); }
-.tag-pill.active {
-    background: var(--accent);
+.tag-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--text);
     color: #fff;
-    border-color: var(--accent);
+    padding: 12px 20px;
+    border-radius: 14px;
+    font-size: 0.9rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+    z-index: 1200;
+    animation: cloudGlideText 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.footer {
-    text-align: center;
-    margin-top: 28px;
-    font-size: 0.86rem;
-    color: var(--muted);
-}
-
+.footer { text-align: center; margin-top: 28px; font-size: 0.86rem; color: var(--muted); }
 .footer a { color: var(--accent); text-decoration: none; font-weight: 500; }
 .footer a:hover { text-decoration: underline; }

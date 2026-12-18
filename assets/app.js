@@ -11,7 +11,9 @@ const state = {
     note: '',
     battery: null,
     companion: null,
-    selectedPlaceId: null
+    selectedPlaceId: null,
+    lastPlaces: [],
+    excludeIds: []
 };
 
 const CLOUD_WHISPERS = {
@@ -32,7 +34,6 @@ const EMOTIONS = [
     { id: 'frustrated', label: '🌋 Bực bội / Bí bách', reply: 'Thở ra một hơi thật dài nào. Để gió ngoài kia cuốn bớt mấy chuyện khó chịu đi giúp bạn nhé.' }
 ];
 
-// Bộ câu hỏi Bước 2 thích ứng thông minh theo cảm xúc Bước 1
 const STEP2_BY_EMOTION = {
     joyful: {
         title: 'Bước 2: Điều gì làm hôm nay của bạn rạng rỡ thế?',
@@ -87,29 +88,83 @@ const STAGE_LABELS = {
     activity: 'Chặng 3: Trải nghiệm / Đổi gió'
 };
 
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.add('hidden'), 3200);
+}
+
+function applyAtmosphere() {
+    const weather = document.getElementById('weather').value;
+    const hourVal = document.getElementById('hourOverride').value;
+    const hour = hourVal !== '' ? parseInt(hourVal, 10) : new Date().getHours();
+
+    document.body.classList.remove('sky-rainy', 'sky-night');
+    if (hour >= 22 || hour < 4) {
+        document.body.classList.add('sky-night');
+    } else if (weather === 'rainy') {
+        document.body.classList.add('sky-rainy');
+    }
+}
+
+// Fetch Live Weather from Open-Meteo API via PHP proxy
+async function fetchLiveWeather(lat, lng) {
+    const pillText = document.getElementById('live-weather-text');
+    try {
+        const res = await fetch(`api/weather.php?lat=${lat}&lng=${lng}`).then(r => r.json());
+        const srcTag = res.source === 'open-meteo' ? 'Open-Meteo Live' : 'Dự phòng';
+        pillText.textContent = `🌡️ ${res.temperature}°C • ${res.label} (${srcTag})`;
+        document.getElementById('weather').value = res.weather;
+        state.weather = res.weather;
+        applyAtmosphere();
+    } catch {
+        pillText.textContent = '🌤️ Đang dùng thời tiết mặc định';
+    }
+}
+
 // Theme switcher
 document.querySelectorAll('#theme-options .opt-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         document.querySelectorAll('#theme-options .opt-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         state.theme = btn.dataset.theme;
-        document.body.className = 'theme-' + state.theme;
+        document.body.classList.remove('theme-neutral', 'theme-male', 'theme-female');
+        document.body.classList.add('theme-' + state.theme);
     });
 });
 
-// GPS
+document.getElementById('weather').addEventListener('change', applyAtmosphere);
+document.getElementById('hourOverride').addEventListener('change', applyAtmosphere);
+document.getElementById('districtFallback').addEventListener('change', e => {
+    const [lat, lng] = e.target.value.split(',').map(Number);
+    state.lat = lat;
+    state.lng = lng;
+    fetchLiveWeather(lat, lng);
+});
+
+// GPS + Nominatim Reverse Geocoding
 document.getElementById('btn-gps').addEventListener('click', () => {
     const status = document.getElementById('gps-status');
     if (!navigator.geolocation) {
         status.textContent = 'Trình duyệt không hỗ trợ GPS, bạn chọn quận bên dưới nhé.';
         return;
     }
-    status.textContent = 'Đang lấy tọa độ...';
+    status.textContent = 'Đang xác định vị trí & tên khu vực...';
     navigator.geolocation.getCurrentPosition(
-        pos => {
+        async pos => {
             state.lat = pos.coords.latitude;
             state.lng = pos.coords.longitude;
-            status.textContent = `Đã lấy GPS (${state.lat.toFixed(4)}, ${state.lng.toFixed(4)})`;
+            fetchLiveWeather(state.lat, state.lng);
+            try {
+                const geo = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${state.lat}&lon=${state.lng}`).then(r => r.json());
+                const addr = geo.address || {};
+                const area = addr.suburb || addr.quarter || addr.city_district || addr.road || 'Vị trí của bạn';
+                status.textContent = `📍 Đã định vị: ${area} (${state.lat.toFixed(4)}, ${state.lng.toFixed(4)})`;
+            } catch {
+                status.textContent = `📍 Đã lấy GPS (${state.lat.toFixed(4)}, ${state.lng.toFixed(4)})`;
+            }
         },
         () => {
             status.textContent = 'Không lấy được GPS, hệ thống sẽ dùng khu vực bạn chọn bên dưới.';
@@ -156,9 +211,7 @@ function setupStep2ByEmotion() {
     renderOptions('reason-options', cfg.options, 'reason', 'reply-2', 'next-2');
 }
 
-renderOptions('emotion-options', EMOTIONS, 'emotion', 'reply-1', 'next-1', () => {
-    setupStep2ByEmotion();
-});
+renderOptions('emotion-options', EMOTIONS, 'emotion', 'reply-1', 'next-1', () => setupStep2ByEmotion());
 renderOptions('battery-options', BATTERIES, 'battery', 'reply-3', 'next-3');
 renderOptions('companion-options', COMPANIONS, 'companion', 'reply-4', 'next-4');
 
@@ -181,9 +234,7 @@ function updateProgress(step) {
         else if (idx === step) dot.classList.add('active');
     });
 
-    if (CLOUD_WHISPERS[step]) {
-        updateCloudWhisper(CLOUD_WHISPERS[step]);
-    }
+    if (CLOUD_WHISPERS[step]) updateCloudWhisper(CLOUD_WHISPERS[step]);
 }
 
 function showCardWithTransition(hideEl, showEl, isForward = true) {
@@ -212,14 +263,12 @@ function goToStep(step) {
         state.weather = document.getElementById('weather').value;
         state.hourOverride = document.getElementById('hourOverride').value;
         const distVal = document.getElementById('districtFallback').value.split(',');
-        if (document.getElementById('gps-status').textContent.indexOf('Đã lấy GPS') === -1) {
+        if (document.getElementById('gps-status').textContent.indexOf('Đã định vị') === -1) {
             state.lat = parseFloat(distVal[0]);
             state.lng = parseFloat(distVal[1]);
         }
     }
-    if (step === 2) {
-        setupStep2ByEmotion();
-    }
+    if (step === 2) setupStep2ByEmotion();
 
     const isForward = step >= state.currentStep;
     const prevEl = document.getElementById('step-' + state.currentStep);
@@ -236,12 +285,12 @@ function skipReason() {
 
 let mapInstance = null;
 
-async function submitJourney() {
+async function submitJourney(isShuffle = false) {
     state.note = document.getElementById('noteInput').value;
-    const step4 = document.getElementById('step-4');
+    const fromEl = isShuffle ? document.getElementById('step-result') : document.getElementById('step-4');
     const loadingEl = document.getElementById('step-loading');
     updateProgress(5);
-    showCardWithTransition(step4, loadingEl, true);
+    showCardWithTransition(fromEl, loadingEl, true);
 
     const clientHour = state.hourOverride !== '' ? parseInt(state.hourOverride, 10) : new Date().getHours();
 
@@ -259,11 +308,26 @@ async function submitJourney() {
                 battery: state.battery,
                 companion: state.companion,
                 weather: state.weather,
-                hour: clientHour
+                hour: clientHour,
+                excludeIds: isShuffle ? state.excludeIds : []
             })
         }).then(r => r.json()),
-        new Promise(resolve => setTimeout(resolve, 2200))
+        new Promise(resolve => setTimeout(resolve, isShuffle ? 1200 : 2100))
     ]);
+
+    state.lastPlaces = res.places;
+    state.excludeIds = [...new Set([...state.excludeIds, ...res.places.map(p => p.id)])];
+
+    // Gọi OSRM API để lấy lộ trình đường phố thực tế
+    const routePoints = [[state.lat, state.lng], ...res.places.map(p => [p.lat, p.lng])];
+    let osrm = { source: 'fallback', geometry: routePoints };
+    try {
+        osrm = await fetch('api/route.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ points: routePoints })
+        }).then(r => r.json());
+    } catch {}
 
     const resultEl = document.getElementById('step-result');
     updateCloudWhisper(`☁️ Đã tìm thấy hành trình cho trạng thái: ${res.emotionGroupName}`);
@@ -282,32 +346,44 @@ async function submitJourney() {
         ];
     document.getElementById('opening-msg').textContent = openings[Math.floor(Math.random() * openings.length)];
 
-    if (res.careNote) {
-        const cb = document.getElementById('care-box');
-        cb.textContent = res.careNote;
-        cb.classList.remove('hidden');
-    }
-    if (res.safetyNotice) {
-        const sb = document.getElementById('safety-box');
-        sb.textContent = '⚠️ ' + res.safetyNotice;
-        sb.classList.remove('hidden');
-    }
-    if (res.fallbackNote) {
-        const fb = document.getElementById('fallback-box');
-        fb.textContent = '💡 ' + res.fallbackNote;
-        fb.classList.remove('hidden');
-    }
+    document.getElementById('care-box').classList.toggle('hidden', !res.careNote);
+    if (res.careNote) document.getElementById('care-box').textContent = res.careNote;
+
+    document.getElementById('safety-box').classList.toggle('hidden', !res.safetyNotice);
+    if (res.safetyNotice) document.getElementById('safety-box').textContent = '⚠️ ' + res.safetyNotice;
+
+    document.getElementById('fallback-box').classList.toggle('hidden', !res.fallbackNote);
+    if (res.fallbackNote) document.getElementById('fallback-box').textContent = '💡 ' + res.fallbackNote;
+
+    const totalKm = osrm.distance_km || res.totalRouteKm;
+    const estMin = osrm.duration_min || res.estMinutes;
+    const routeSrc = osrm.source === 'osrm' ? 'Đường thực tế OSRM' : 'Ước lượng';
 
     document.getElementById('route-summary').innerHTML = `
-        <span>🗺️ <strong>Lộ trình gợi ý:</strong> ${res.places.length} điểm dừng</span>
-        <span>📏 <strong>Tổng quãng đường:</strong> ~${res.totalRouteKm} km</span>
-        <span>🛵 <strong>Di chuyển ước tính:</strong> ~${res.estMinutes} phút (bạn có thể chọn đi theo hoặc ghé 1 điểm bất kỳ)</span>
+        <span>🗺️ <strong>Lộ trình:</strong> ${res.places.length} điểm dừng</span>
+        <span>📏 <strong>Quãng đường (${routeSrc}):</strong> ~${totalKm} km</span>
+        <span>🛵 <strong>Di chuyển:</strong> ~${estMin} phút</span>
     `;
 
-    setTimeout(() => renderMapAndPlaces(res.places), 280);
+    setTimeout(() => renderMapAndPlaces(res.places, osrm.geometry), 280);
 }
 
-function renderMapAndPlaces(places) {
+function shuffleJourney() {
+    submitJourney(true);
+}
+
+function copyItinerary() {
+    if (!state.lastPlaces.length) return;
+    const lines = state.lastPlaces.map((p, i) => `${i + 1}. ${p.name} (${p.district}) — ${p.address}`);
+    const text = `🌿 Lịch trình Web Hành Trình của mình hôm nay:\n${lines.join('\n')}`;
+    navigator.clipboard?.writeText(text).then(() => {
+        showToast('📋 Đã sao chép lịch trình vào bộ nhớ tạm!');
+    }).catch(() => {
+        showToast('Không thể sao chép tự động trên trình duyệt này.');
+    });
+}
+
+function renderMapAndPlaces(places, routeGeometry) {
     if (mapInstance) mapInstance.remove();
     mapInstance = L.map('map').setView([state.lat, state.lng], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -318,10 +394,8 @@ function renderMapAndPlaces(places) {
 
     const list = document.getElementById('places-list');
     list.innerHTML = '';
-    const routeCoords = [[state.lat, state.lng]];
 
     places.forEach((p, idx) => {
-        routeCoords.push([p.lat, p.lng]);
         L.marker([p.lat, p.lng]).addTo(mapInstance).bindPopup(`<b>Điểm ${idx + 1}: ${p.name}</b><br>${p.distance_km} km`);
 
         const stageLabel = STAGE_LABELS[p.stage] || `Điểm dừng ${idx + 1}`;
@@ -361,11 +435,60 @@ function renderMapAndPlaces(places) {
         list.appendChild(card);
     });
 
-    if (routeCoords.length > 1) {
-        L.polyline(routeCoords, { color: '#527960', weight: 3.5, dashArray: '6, 6' }).addTo(mapInstance);
+    if (routeGeometry && routeGeometry.length > 1) {
+        const line = L.polyline(routeGeometry, { color: '#527960', weight: 4.5, opacity: 0.85 }).addTo(mapInstance);
+        mapInstance.fitBounds(line.getBounds(), { padding: [30, 30] });
     }
 }
 
+// Switch between Hành trình & Khám phá địa điểm
+function switchMainView(view) {
+    document.getElementById('tab-journey').classList.toggle('active', view === 'journey');
+    document.getElementById('tab-explore').classList.toggle('active', view === 'explore');
+    document.getElementById('view-journey').classList.toggle('hidden', view !== 'journey');
+    document.getElementById('view-explore').classList.toggle('hidden', view !== 'explore');
+    if (view === 'explore') loadExplorerPlaces();
+}
+
+async function loadExplorerPlaces() {
+    const q = document.getElementById('exp-search').value;
+    const district = document.getElementById('exp-district').value;
+    const stage = document.getElementById('exp-stage').value;
+
+    const params = new URLSearchParams({ q, district, stage });
+    const res = await fetch(`api/places.php?${params}`).then(r => r.json());
+    document.getElementById('explorer-count').textContent = `Tìm thấy ${res.total} điểm đến phù hợp`;
+
+    const grid = document.getElementById('explorer-grid');
+    grid.innerHTML = '';
+    res.places.forEach((p, idx) => {
+        const card = document.createElement('div');
+        card.className = 'place-card';
+        card.style.marginBottom = '0';
+        card.style.animationDelay = `${idx * 40}ms`;
+        const rating = p.avg_stars ? `<span class="badge">⭐ ${p.avg_stars}/5</span>` : '';
+        const vibes = (p.vibe_tags || []).map(v => `<span class="badge">${v}</span>`).join('');
+        card.innerHTML = `
+            <strong style="font-size:1.02rem;">${p.name}</strong>
+            <div style="margin:6px 0;">
+                <span class="badge">${p.district}</span>
+                <span class="badge">${p.category}</span>
+                ${p.is_24h ? '<span class="badge">🌙 24h</span>' : ''}
+                ${rating}
+                ${vibes}
+            </div>
+            <p style="font-size:0.88rem; color:var(--muted); margin:6px 0;">${p.description}</p>
+            <small style="color:var(--muted);">📍 ${p.address}</small>
+        `;
+        grid.appendChild(card);
+    });
+}
+
+document.getElementById('exp-search').addEventListener('input', loadExplorerPlaces);
+document.getElementById('exp-district').addEventListener('change', loadExplorerPlaces);
+document.getElementById('exp-stage').addEventListener('change', loadExplorerPlaces);
+
+// Feedback modal
 let selectedMoodFit = '';
 document.querySelectorAll('#fb-mood-options .opt-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -376,9 +499,7 @@ document.querySelectorAll('#fb-mood-options .opt-btn').forEach(btn => {
 });
 
 document.querySelectorAll('#fb-tag-pills .tag-pill').forEach(pill => {
-    pill.addEventListener('click', () => {
-        pill.classList.toggle('active');
-    });
+    pill.addEventListener('click', () => pill.classList.toggle('active'));
 });
 
 document.getElementById('feedback-modal').addEventListener('click', e => {
@@ -400,7 +521,7 @@ function closeFeedback() {
 
 async function submitFeedback() {
     if (!selectedMoodFit) {
-        alert('Bạn chọn giúp mình mức độ hợp mood nhé!');
+        showToast('Bạn chọn giúp mình mức độ hợp mood nhé!');
         return;
     }
     const stars = document.getElementById('fb-stars').value;
@@ -417,6 +538,10 @@ async function submitFeedback() {
         })
     }).then(r => r.json());
 
-    alert(res.message || 'Cảm ơn bạn!');
+    showToast(res.message || 'Cảm ơn bạn đã chia sẻ!');
     closeFeedback();
 }
+
+// Khởi chạy ban đầu: tải thời tiết thực tế & áp dụng bầu trời
+applyAtmosphere();
+fetchLiveWeather(state.lat, state.lng);
