@@ -142,7 +142,10 @@ function renderOptions(containerId, items, stateKey, replyId, nextBtnId, onSelec
     });
 }
 
+let lastStep2Emotion = null;
 function setupStep2ByEmotion() {
+    if (lastStep2Emotion === state.emotion) return;
+    lastStep2Emotion = state.emotion;
     const cfg = STEP2_BY_EMOTION[state.emotion] || STEP2_BY_EMOTION.down;
     document.getElementById('step-2-title').textContent = cfg.title;
     document.getElementById('noteInput').placeholder = cfg.placeholder;
@@ -213,6 +216,9 @@ function goToStep(step) {
             state.lat = parseFloat(distVal[0]);
             state.lng = parseFloat(distVal[1]);
         }
+    }
+    if (step === 2) {
+        setupStep2ByEmotion();
     }
 
     const isForward = step >= state.currentStep;
