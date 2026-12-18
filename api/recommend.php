@@ -42,13 +42,13 @@ function mapEmotionGroup(string $emotion, string $reason, string $note, int $hou
     if ($emotion === 'frustrated') {
         return [6, 'Bực bội / Bí bách', false];
     }
-    if (in_array($emotion, ['joyful', 'normal']) && (str_contains($note, 'xong') || str_contains($note, 'deadline') || str_contains($note, 'vượt qua'))) {
+    if (in_array($emotion, ['joyful', 'normal']) && ($reason === 'done_deadline' || str_contains($note, 'xong') || str_contains($note, 'deadline') || str_contains($note, 'vượt qua'))) {
         return [9, 'Vừa vượt qua chuyện khó / Nhẹ nhõm', false];
     }
     if ($emotion === 'joyful') {
         return [10, 'Vui rạng rỡ / Năng lượng cao', false];
     }
-    if (in_array($emotion, ['normal', 'moody']) && in_array($reason, ['none', 'skip'])) {
+    if (in_array($emotion, ['normal', 'moody']) && in_array($reason, ['none', 'empty_bored']) || ($emotion === 'moody' && $reason === 'skip')) {
         return [3, 'Trống rỗng / Chán không lý do', false];
     }
 

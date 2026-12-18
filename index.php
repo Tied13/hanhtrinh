@@ -8,15 +8,21 @@
     <link rel="stylesheet" href="assets/style.css">
 </head>
 <body class="theme-neutral">
-<div class="ambient-bg">
-    <div class="blob blob-1"></div>
-    <div class="blob blob-2"></div>
+<div class="sky-layer" aria-hidden="true">
+    <div class="cloud-shape cloud-1"></div>
+    <div class="cloud-shape cloud-2"></div>
+    <div class="cloud-shape cloud-3"></div>
+    <div class="cloud-shape cloud-4"></div>
+    <div class="cloud-shape cloud-5"></div>
 </div>
 
 <div class="container">
     <div class="header">
-        <h1>🌿 Web Hành Trình</h1>
-        <p>Một góc nhỏ lắng nghe cảm xúc và gợi ý lộ trình bình yên dành riêng cho bạn</p>
+        <h1>☁️ Web Hành Trình</h1>
+        <p>Một khoảng trời dịu dàng lắng nghe bạn và gợi ý điểm dừng bình yên</p>
+        <div class="cloud-whisper-wrap">
+            <div class="cloud-whisper" id="cloud-whisper">☁️ Hôm nay bầu trời của bạn mang màu sắc gì?</div>
+        </div>
         <div class="step-dots" id="step-dots">
             <span class="step-dot active"></span>
             <span class="step-dot"></span>
@@ -103,18 +109,18 @@
         </div>
     </div>
 
-    <!-- Bước 2: Lắng nghe lý do -->
+    <!-- Bước 2: Lắng nghe lý do (Tự động đổi câu hỏi theo cảm xúc Bước 1) -->
     <div id="step-2" class="card hidden">
-        <h2>Bước 2: Chuyện gì làm lòng bạn chùng xuống vậy?</h2>
+        <h2 id="step-2-title">Bước 2: Chuyện gì làm lòng bạn chùng xuống vậy?</h2>
         <div class="grid-options" id="reason-options"></div>
         <div class="form-row">
-            <textarea id="noteInput" rows="2" placeholder="Nếu muốn, bạn có thể gõ vài dòng tâm sự ở đây (ví dụ: vừa xong deadline, thấy hơi lo lắng...)"></textarea>
+            <textarea id="noteInput" rows="2" placeholder="Nếu muốn, bạn có thể gõ vài dòng chia sẻ ở đây..."></textarea>
         </div>
         <div id="reply-2" class="reply-box hidden"></div>
         <div class="nav-actions">
             <button type="button" class="btn-secondary" onclick="goToStep(1)">← Quay lại</button>
             <button type="button" id="next-2" class="btn-primary hidden" onclick="goToStep(3)">Tiếp tục →</button>
-            <button type="button" class="btn-secondary" onclick="skipReason()">Hôm nay mình chưa muốn kể, chỉ muốn đi đâu đó thôi</button>
+            <button type="button" id="skip-reason-btn" class="btn-secondary" onclick="skipReason()">Hôm nay mình chưa muốn kể, chỉ muốn đi đâu đó thôi</button>
         </div>
     </div>
 
@@ -140,11 +146,13 @@
         </div>
     </div>
 
-    <!-- Bước 5: Màn hình chờ 2 giây với nhịp thở -->
+    <!-- Bước 5: Màn hình chờ đám mây -->
     <div id="step-loading" class="card loading-screen hidden">
-        <div class="breathing-orb"></div>
-        <h3 id="loading-title" style="font-family: 'Playfair Display', serif; font-size: 1.4rem;">Đang gói ghém một góc nhỏ bình yên dành riêng cho bạn...</h3>
-        <p id="loading-sub" style="color: var(--muted);">Hít vào thật sâu... Chờ mình một xíu nhé, mọi chuyện rồi sẽ nhẹ nhàng hơn thôi.</p>
+        <div class="cloud-loader">
+            <div class="cloud-loader-body"></div>
+        </div>
+        <h3 id="loading-title" class="cloud-text-fade" style="font-family: 'Playfair Display', serif; font-size: 1.45rem;">Đang gói ghém một góc nhỏ bình yên dành riêng cho bạn...</h3>
+        <p id="loading-sub" class="cloud-text-fade" style="color: var(--muted); animation-delay: 0.25s;">Gửi theo đám mây chút nhẹ nhàng, chờ mình một xíu nhé...</p>
     </div>
 
     <!-- Kết quả & Bản đồ -->

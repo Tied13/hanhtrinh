@@ -14,6 +14,15 @@ const state = {
     selectedPlaceId: null
 };
 
+const CLOUD_WHISPERS = {
+    0: '☁️ Chọn nhẹ một tông màu và để tụi mình đồng hành cùng bạn nhé.',
+    1: '☁️ Gió đang thổi nhè nhẹ... Hôm nay lòng bạn đang ở trạng thái nào?',
+    2: '☁️ Mây trôi chậm lại một chút để lắng nghe câu chuyện của bạn.',
+    3: '☁️ Mức pin hôm nay thế nào cũng ổn, chỉ cần chọn đúng nhịp của bạn.',
+    4: '☁️ Đi một mình hay đi cùng ai đều có nét bình yên riêng.',
+    5: '☁️ Đám mây đang gom góp những điểm dừng dịu dàng nhất cho bạn...'
+};
+
 const EMOTIONS = [
     { id: 'joyful', label: '☀️ Vui rạng rỡ', reply: 'Thấy bạn vui tự nhiên mình cũng mỉm cười theo! Hôm nay mình đi đâu để giữ trọn năng lượng đẹp này nhé.' },
     { id: 'normal', label: '🍃 Bình thường', reply: 'Một ngày bình thường mà lòng yên ổn cũng đã rất đáng quý rồi. Mình thêm một chút gia vị nhỏ cho hôm nay nhé?' },
@@ -23,12 +32,42 @@ const EMOTIONS = [
     { id: 'frustrated', label: '🌋 Bực bội / Bí bách', reply: 'Thở ra một hơi thật dài nào. Để gió ngoài kia cuốn bớt mấy chuyện khó chịu đi giúp bạn nhé.' }
 ];
 
-const REASONS = [
-    { id: 'work', label: '💼 Áp lực công việc / học tập', reply: 'Hôm nay năng suất thấp một chút cũng không làm giá trị của bạn thấp đi đâu. Việc chưa xong thì mai tính tiếp, tối nay mình nghỉ đã.' },
-    { id: 'love', label: '💔 Chuyện tình cảm', reply: 'Buồn vì đã từng thật lòng là chuyện rất bình thường. Đừng vội ép tim mình quên ngay hôm nay, cứ dịu dàng với chính mình trước đã nhé.' },
-    { id: 'family', label: '🏠 Gia đình / Bạn bè', reply: 'Có những khoảng cách làm mình thấy chênh vênh lắm, đúng không? Tạm bước ra ngoài một lát để lòng mình có thêm khoảng thở nha.' },
-    { id: 'none', label: '🌫️ Chẳng vì lý do gì cả', reply: 'Không sao hết, có những ngày trời bỗng dưng nhiều mây thôi. Không nhất thiết phải hiểu hết mọi chuyện ngay lúc này đâu.' }
-];
+// Bộ câu hỏi Bước 2 thích ứng thông minh theo cảm xúc Bước 1
+const STEP2_BY_EMOTION = {
+    joyful: {
+        title: 'Bước 2: Điều gì làm hôm nay của bạn rạng rỡ thế?',
+        placeholder: 'Chia sẻ thêm niềm vui hôm nay nếu bạn muốn (ví dụ: vừa xong deadline, nhận tin vui...)',
+        skipText: 'Hôm nay mình chỉ muốn đi tận hưởng luôn, khỏi cần kể lý do',
+        options: [
+            { id: 'done_deadline', label: '🎉 Vừa xong việc khó / Hết deadline', reply: 'Chúc mừng bạn nha! Cảm giác trút được gánh nặng thật sự rất nhẹ nhõm, hôm nay mình tự thưởng cho bản thân một chút nhé.' },
+            { id: 'love_happy', label: '💖 Chuyện tình cảm / Người thương', reply: 'Ngọt ngào quá đi! Giữ trọn niềm vui này bằng một điểm hẹn thật xinh hôm nay nhé.' },
+            { id: 'family_happy', label: '🌿 Gặp gỡ bạn bè / Gia đình', reply: 'Ở bên những người mình thương lúc nào cũng tiếp thêm thật nhiều năng lượng vui vẻ.' },
+            { id: 'spontaneous_joy', label: '✨ Tự nhiên thấy yêu đời thôi', reply: 'Năng lượng tích cực tự nhiên thế này quý lắm đó, cùng đi tận hưởng một ngày thật đẹp nào!' }
+        ]
+    },
+    normal: {
+        title: 'Bước 2: Hôm nay điều gì đang hiện hữu trong tâm trí bạn?',
+        placeholder: 'Bạn có thể ghi vài dòng về ngày hôm nay (ví dụ: muốn đi đâu đó đổi gió, vừa xong việc...)',
+        skipText: 'Hôm nay mình chỉ muốn đi dạo đâu đó cho mới mẻ',
+        options: [
+            { id: 'done_deadline', label: '🏁 Vừa hoàn thành xong việc / Nhẹ nhõm', reply: 'Vậy là xong xuôi rồi! Tự thưởng cho mình một khoảng thời gian thảnh thơi nhé.' },
+            { id: 'self_date_chill', label: '🍃 Chỉ là một ngày bình lặng muốn đổi gió', reply: 'Một ngày bình thường mà biết tự chiều mình là một ngày rất đáng nhớ rồi.' },
+            { id: 'empty_bored', label: '🌫️ Hơi chán / Trống rỗng không rõ lý do', reply: 'Không sao hết, có những ngày trời bỗng dưng nhiều mây nhẹ thôi. Mình đi đâu đó đổi không khí chút nha.' },
+            { id: 'work', label: '💼 Vẫn còn chút dư âm công việc / học tập', reply: 'Tạm gác lại một nhịp, ra ngoài hít thở rồi mọi thứ sẽ trôi chảy hơn thôi.' }
+        ]
+    },
+    down: {
+        title: 'Bước 2: Chuyện gì làm lòng bạn chùng xuống vậy?',
+        placeholder: 'Nếu muốn, bạn có thể gõ vài dòng tâm sự ở đây (ví dụ: hơi lo lắng, áp lực, nhớ nhà...)',
+        skipText: 'Hôm nay mình chưa muốn kể, chỉ muốn đi đâu đó thôi',
+        options: [
+            { id: 'work', label: '💼 Áp lực công việc / học tập', reply: 'Hôm nay năng suất thấp một chút cũng không làm giá trị của bạn thấp đi đâu. Việc chưa xong thì mai tính tiếp, tối nay mình nghỉ đã.' },
+            { id: 'love', label: '💔 Chuyện tình cảm', reply: 'Buồn vì đã từng thật lòng là chuyện rất bình thường. Đừng vội ép tim mình quên ngay hôm nay, cứ dịu dàng với chính mình trước đã nhé.' },
+            { id: 'family', label: '🏠 Gia đình / Bạn bè', reply: 'Có những khoảng cách làm mình thấy chênh vênh lắm, đúng không? Tạm bước ra ngoài một lát để lòng mình có thêm khoảng thở nha.' },
+            { id: 'none', label: '🌫️ Chẳng vì lý do gì cả', reply: 'Không sao hết, có những ngày trời bỗng dưng nhiều mây thôi. Không nhất thiết phải hiểu hết mọi chuyện ngay lúc này đâu.' }
+        ]
+    }
+};
 
 const BATTERIES = [
     { id: 'low', label: '🪫 Cạn pin (Yên tĩnh)', reply: 'Social battery đang yếu — mình chỉ muốn trốn vào một góc nhỏ thật yên, không phải nói chuyện với ai.' },
@@ -78,14 +117,14 @@ document.getElementById('btn-gps').addEventListener('click', () => {
     );
 });
 
-function renderOptions(containerId, items, stateKey, replyId, nextBtnId) {
+function renderOptions(containerId, items, stateKey, replyId, nextBtnId, onSelectExtra = null) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
     items.forEach((item, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'opt-btn';
-        btn.style.animationDelay = `${idx * 55}ms`;
+        btn.style.animationDelay = `${idx * 60}ms`;
         btn.textContent = item.label;
         btn.onclick = () => {
             container.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
@@ -97,15 +136,36 @@ function renderOptions(containerId, items, stateKey, replyId, nextBtnId) {
             replyBox.textContent = item.reply;
             replyBox.classList.remove('hidden');
             document.getElementById(nextBtnId).classList.remove('hidden');
+            if (onSelectExtra) onSelectExtra(item.id);
         };
         container.appendChild(btn);
     });
 }
 
-renderOptions('emotion-options', EMOTIONS, 'emotion', 'reply-1', 'next-1');
-renderOptions('reason-options', REASONS, 'reason', 'reply-2', 'next-2');
+function setupStep2ByEmotion() {
+    const cfg = STEP2_BY_EMOTION[state.emotion] || STEP2_BY_EMOTION.down;
+    document.getElementById('step-2-title').textContent = cfg.title;
+    document.getElementById('noteInput').placeholder = cfg.placeholder;
+    document.getElementById('skip-reason-btn').textContent = cfg.skipText;
+    document.getElementById('reply-2').classList.add('hidden');
+    document.getElementById('next-2').classList.add('hidden');
+    state.reason = 'skip';
+    renderOptions('reason-options', cfg.options, 'reason', 'reply-2', 'next-2');
+}
+
+renderOptions('emotion-options', EMOTIONS, 'emotion', 'reply-1', 'next-1', () => {
+    setupStep2ByEmotion();
+});
 renderOptions('battery-options', BATTERIES, 'battery', 'reply-3', 'next-3');
 renderOptions('companion-options', COMPANIONS, 'companion', 'reply-4', 'next-4');
+
+function updateCloudWhisper(text) {
+    const el = document.getElementById('cloud-whisper');
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.textContent = text;
+    el.style.animation = 'cloudGlideText 0.9s cubic-bezier(0.16, 1, 0.3, 1) both';
+}
 
 function updateProgress(step) {
     const pct = Math.min(100, Math.round(((step + 1) / 6) * 100));
@@ -117,6 +177,10 @@ function updateProgress(step) {
         if (idx < step) dot.classList.add('done');
         else if (idx === step) dot.classList.add('active');
     });
+
+    if (CLOUD_WHISPERS[step]) {
+        updateCloudWhisper(CLOUD_WHISPERS[step]);
+    }
 }
 
 function showCardWithTransition(hideEl, showEl, isForward = true) {
@@ -127,7 +191,7 @@ function showCardWithTransition(hideEl, showEl, isForward = true) {
             hideEl.classList.add('hidden');
             hideEl.classList.remove('anim-exit');
             revealCard(showEl, isForward);
-        }, 180);
+        }, 230);
     } else {
         revealCard(showEl, isForward);
     }
@@ -192,18 +256,24 @@ async function submitJourney() {
                 hour: clientHour
             })
         }).then(r => r.json()),
-        new Promise(resolve => setTimeout(resolve, 2100))
+        new Promise(resolve => setTimeout(resolve, 2200))
     ]);
 
     const resultEl = document.getElementById('step-result');
+    updateCloudWhisper(`☁️ Đã tìm thấy hành trình cho trạng thái: ${res.emotionGroupName}`);
     showCardWithTransition(loadingEl, resultEl, true);
 
     document.getElementById('result-title').textContent = `Gợi ý cho trạng thái: ${res.emotionGroupName}`;
-    const openings = [
-        'Mọi vết thương đều cần thời gian, nhưng trước mắt mình đi ăn ngon một bữa cho ấm bụng đã nhé!',
-        'Một ly đồ uống ngon không giải quyết hết mọi vấn đề, nhưng uống xong mình sẽ thấy dễ thở và đủ sức đối mặt hơn.',
-        'Ở điểm dừng này, thử cất điện thoại 15 phút nha. Hôm nay bạn chỉ cần sống chậm lại một nhịp thôi.'
-    ];
+    const openings = state.emotion === 'joyful'
+        ? [
+            'Hôm nay năng lượng của bạn thật rạng rỡ! Hãy giữ trọn cảm giác tuyệt vời này qua những điểm dừng dưới đây nhé.',
+            'Một ngày vui lại thêm một chuyến đi nhẹ nhàng — cùng lưu giữ khoảnh khắc đẹp hôm nay nào!'
+        ]
+        : [
+            'Mọi vết thương đều cần thời gian, nhưng trước mắt mình đi ăn ngon một bữa cho ấm bụng đã nhé!',
+            'Một ly đồ uống ngon không giải quyết hết mọi vấn đề, nhưng uống xong mình sẽ thấy dễ thở và đủ sức đối mặt hơn.',
+            'Ở điểm dừng này, thử cất điện thoại 15 phút nha. Hôm nay bạn chỉ cần sống chậm lại một nhịp thôi.'
+        ];
     document.getElementById('opening-msg').textContent = openings[Math.floor(Math.random() * openings.length)];
 
     if (res.careNote) {
@@ -228,7 +298,7 @@ async function submitJourney() {
         <span>🛵 <strong>Di chuyển ước tính:</strong> ~${res.estMinutes} phút (bạn có thể chọn đi theo hoặc ghé 1 điểm bất kỳ)</span>
     `;
 
-    setTimeout(() => renderMapAndPlaces(res.places), 250);
+    setTimeout(() => renderMapAndPlaces(res.places), 280);
 }
 
 function renderMapAndPlaces(places) {
@@ -257,7 +327,7 @@ function renderMapAndPlaces(places) {
 
         const card = document.createElement('div');
         card.className = 'place-card';
-        card.style.animationDelay = `${idx * 110}ms`;
+        card.style.animationDelay = `${idx * 130}ms`;
         card.innerHTML = `
             <div style="font-size:0.82rem; color:var(--accent); font-weight:600; margin-bottom:4px;">${stageLabel}</div>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
@@ -286,7 +356,7 @@ function renderMapAndPlaces(places) {
     });
 
     if (routeCoords.length > 1) {
-        L.polyline(routeCoords, { color: '#557a61', weight: 3.5, dashArray: '6, 6' }).addTo(mapInstance);
+        L.polyline(routeCoords, { color: '#527960', weight: 3.5, dashArray: '6, 6' }).addTo(mapInstance);
     }
 }
 

@@ -1,44 +1,45 @@
 @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,500&display=swap');
 
 :root {
-    --bg: #f4f1ea;
-    --bg-grad-1: #e4ece4;
-    --bg-grad-2: #f3e8dc;
-    --card: rgba(255, 255, 255, 0.86);
+    --bg: #eef3ee;
+    --sky-top: #dce8e0;
+    --sky-bottom: #f6efe6;
+    --cloud-color: rgba(255, 255, 255, 0.85);
+    --card: rgba(255, 255, 255, 0.82);
     --text: #252b27;
-    --muted: #626d66;
-    --accent: #557a61;
-    --accent-hover: #44654f;
-    --accent-soft: rgba(85, 122, 97, 0.12);
-    --border: rgba(37, 43, 39, 0.1);
-    --shadow: 0 20px 50px rgba(31, 41, 35, 0.08);
+    --muted: #5e6b63;
+    --accent: #527960;
+    --accent-hover: #3f604b;
+    --accent-soft: rgba(82, 121, 96, 0.12);
+    --border: rgba(37, 43, 39, 0.09);
+    --shadow: 0 22px 55px rgba(31, 41, 35, 0.07);
 }
 
 body.theme-male {
-    --bg: #ecf1f6;
-    --bg-grad-1: #d9e6f2;
-    --bg-grad-2: #e6ecf5;
+    --bg: #e8eff6;
+    --sky-top: #cfe0f0;
+    --sky-bottom: #edf3f8;
     --accent: #3d6480;
-    --accent-hover: #2e4f68;
+    --accent-hover: #2d4d65;
     --accent-soft: rgba(61, 100, 128, 0.12);
 }
 
 body.theme-female {
-    --bg: #faf2f1;
-    --bg-grad-1: #f7e1df;
-    --bg-grad-2: #f4ebe4;
+    --bg: #faf0ef;
+    --sky-top: #f6d9d9;
+    --sky-bottom: #fbf3eb;
     --accent: #bd6a6d;
-    --accent-hover: #a55558;
+    --accent-hover: #a35255;
     --accent-soft: rgba(189, 106, 109, 0.12);
 }
 
 body.theme-neutral {
-    --bg: #f4f1ea;
-    --bg-grad-1: #e4ece4;
-    --bg-grad-2: #f3e8dc;
-    --accent: #557a61;
-    --accent-hover: #44654f;
-    --accent-soft: rgba(85, 122, 97, 0.12);
+    --bg: #eef3ee;
+    --sky-top: #dce8e0;
+    --sky-bottom: #f6efe6;
+    --accent: #527960;
+    --accent-hover: #3f604b;
+    --accent-soft: rgba(82, 121, 96, 0.12);
 }
 
 * { box-sizing: border-box; }
@@ -47,15 +48,16 @@ body {
     margin: 0;
     min-height: 100vh;
     font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-    background: var(--bg);
+    background: linear-gradient(170deg, var(--sky-top) 0%, var(--bg) 52%, var(--sky-bottom) 100%);
+    background-attachment: fixed;
     color: var(--text);
     line-height: 1.65;
     overflow-x: hidden;
-    transition: background 0.5s ease, color 0.3s ease;
+    transition: background 0.8s ease, color 0.3s ease;
 }
 
-/* Ambient animated background */
-.ambient-bg {
+/* Sky & Natural Drifting Clouds */
+.sky-layer {
     position: fixed;
     inset: 0;
     z-index: -1;
@@ -63,53 +65,149 @@ body {
     pointer-events: none;
 }
 
-.blob {
+.cloud-shape {
     position: absolute;
+    background: var(--cloud-color);
+    border-radius: 999px;
+    filter: blur(2px);
+    box-shadow: 0 12px 35px rgba(255, 255, 255, 0.65);
+    will-change: transform;
+}
+
+.cloud-shape::before,
+.cloud-shape::after {
+    content: '';
+    position: absolute;
+    background: inherit;
     border-radius: 50%;
-    filter: blur(70px);
-    opacity: 0.75;
-    animation: floatBlob 16s ease-in-out infinite alternate;
-    transition: background 0.6s ease;
 }
 
-.blob-1 {
-    width: 420px;
-    height: 420px;
-    background: var(--bg-grad-1);
-    top: -100px;
-    left: -100px;
+.cloud-shape::before {
+    width: 56%;
+    height: 135%;
+    top: -58%;
+    left: 16%;
 }
 
-.blob-2 {
-    width: 380px;
-    height: 380px;
-    background: var(--bg-grad-2);
-    bottom: -80px;
-    right: -80px;
+.cloud-shape::after {
+    width: 42%;
+    height: 105%;
+    top: -38%;
+    right: 16%;
+}
+
+.cloud-1 {
+    width: 260px;
+    height: 76px;
+    top: 9%;
+    left: -18%;
+    opacity: 0.72;
+    animation: driftCloud 46s linear infinite;
+}
+
+.cloud-2 {
+    width: 340px;
+    height: 92px;
+    top: 24%;
+    left: -25%;
+    opacity: 0.55;
+    filter: blur(4px);
+    animation: driftCloud 64s linear infinite;
+    animation-delay: -22s;
+}
+
+.cloud-3 {
+    width: 210px;
+    height: 62px;
+    top: 62%;
+    left: -15%;
+    opacity: 0.65;
+    animation: driftCloud 52s linear infinite;
+    animation-delay: -34s;
+}
+
+.cloud-4 {
+    width: 390px;
+    height: 105px;
+    bottom: 8%;
+    left: -30%;
+    opacity: 0.48;
+    filter: blur(6px);
+    animation: driftCloud 76s linear infinite;
+    animation-delay: -12s;
+}
+
+.cloud-5 {
+    width: 180px;
+    height: 54px;
+    top: 42%;
+    left: -12%;
+    opacity: 0.6;
+    animation: driftCloud 40s linear infinite;
     animation-delay: -8s;
 }
 
-@keyframes floatBlob {
-    0% { transform: translate(0, 0) scale(1); }
-    100% { transform: translate(40px, 30px) scale(1.12); }
+@keyframes driftCloud {
+    0%   { transform: translateX(0) translateY(0); }
+    25%  { transform: translateX(38vw) translateY(-10px); }
+    50%  { transform: translateX(76vw) translateY(4px); }
+    75%  { transform: translateX(114vw) translateY(-8px); }
+    100% { transform: translateX(148vw) translateY(0); }
+}
+
+/* Cloud-carrying text whisper banner */
+.cloud-whisper-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 14px auto 4px;
+    min-height: 44px;
+}
+
+.cloud-whisper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 22px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(12px);
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 8px 24px rgba(31, 41, 35, 0.05);
+    font-size: 0.88rem;
+    color: var(--muted);
+    animation: cloudGlideText 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes cloudGlideText {
+    0% {
+        opacity: 0;
+        transform: translateX(-28px) translateY(6px) scale(0.96);
+        filter: blur(6px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0) translateY(0) scale(1);
+        filter: blur(0);
+    }
 }
 
 .container {
     max-width: 840px;
     margin: 0 auto;
-    padding: 32px 18px 72px;
+    padding: 30px 18px 72px;
 }
 
 .header {
     text-align: center;
-    margin-bottom: 26px;
-    animation: fadeDown 0.6s ease both;
+    margin-bottom: 24px;
+    animation: cloudGlideText 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .header h1 {
     font-family: 'Playfair Display', serif;
     margin: 0 0 8px;
-    font-size: 2.25rem;
+    font-size: 2.3rem;
     letter-spacing: -0.02em;
     color: var(--accent);
 }
@@ -125,7 +223,7 @@ body {
     display: flex;
     justify-content: center;
     gap: 8px;
-    margin: 18px auto 8px;
+    margin: 16px auto 8px;
 }
 
 .step-dot {
@@ -133,11 +231,11 @@ body {
     height: 10px;
     border-radius: 999px;
     background: var(--border);
-    transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .step-dot.active {
-    width: 28px;
+    width: 30px;
     background: var(--accent);
     box-shadow: 0 0 12px var(--accent-soft);
 }
@@ -148,7 +246,7 @@ body {
 }
 
 .progress-wrap {
-    background: var(--border);
+    background: rgba(255, 255, 255, 0.55);
     height: 6px;
     border-radius: 999px;
     overflow: hidden;
@@ -161,69 +259,98 @@ body {
     width: 16%;
     background: linear-gradient(90deg, var(--accent), var(--accent-hover));
     border-radius: 999px;
-    transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: width 0.65s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Glassmorphism Card */
+/* Glassmorphism Card with gentle cloud float */
 .card {
+    position: relative;
     background: var(--card);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid rgba(255, 255, 255, 0.65);
-    border-radius: 22px;
-    padding: 28px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    border-radius: 26px;
+    padding: 30px;
     box-shadow: var(--shadow);
     margin-bottom: 18px;
 }
 
 .card h2 {
     margin-top: 0;
-    font-size: 1.38rem;
+    font-size: 1.42rem;
     font-weight: 700;
     letter-spacing: -0.01em;
+    animation: cloudTextAppear 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .hidden { display: none !important; }
 
-/* Directional Step Transitions */
+/* Smooth organic cloud-inspired step transitions */
 .anim-enter-next {
-    animation: slideInNext 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: cloudStepInNext 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .anim-enter-prev {
-    animation: slideInPrev 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: cloudStepInPrev 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .anim-exit {
-    animation: fadeOutDown 0.22s ease forwards;
+    animation: cloudStepOut 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
-@keyframes slideInNext {
-    from { opacity: 0; transform: translateX(28px) scale(0.985); }
-    to   { opacity: 1; transform: translateX(0) scale(1); }
+@keyframes cloudStepInNext {
+    0% {
+        opacity: 0;
+        transform: translateX(34px) translateY(6px) scale(0.98);
+        filter: blur(6px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0) translateY(0) scale(1);
+        filter: blur(0);
+    }
 }
 
-@keyframes slideInPrev {
-    from { opacity: 0; transform: translateX(-28px) scale(0.985); }
-    to   { opacity: 1; transform: translateX(0) scale(1); }
+@keyframes cloudStepInPrev {
+    0% {
+        opacity: 0;
+        transform: translateX(-34px) translateY(6px) scale(0.98);
+        filter: blur(6px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0) translateY(0) scale(1);
+        filter: blur(0);
+    }
 }
 
-@keyframes fadeOutDown {
-    from { opacity: 1; transform: translateY(0); }
-    to   { opacity: 0; transform: translateY(-10px); }
+@keyframes cloudStepOut {
+    0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.985);
+        filter: blur(5px);
+    }
 }
 
-@keyframes fadeDown {
-    from { opacity: 0; transform: translateY(-14px); }
-    to   { opacity: 1; transform: translateY(0); }
+@keyframes cloudTextAppear {
+    0% {
+        opacity: 0;
+        transform: translateY(12px) translateX(-10px);
+        filter: blur(5px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) translateX(0);
+        filter: blur(0);
+    }
 }
 
-@keyframes popUp {
-    from { opacity: 0; transform: translateY(14px) scale(0.97); }
-    to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-/* Option Cards with Stagger */
+/* Option Cards with smooth staggered cloud reveal */
 .grid-options {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
@@ -234,41 +361,45 @@ body {
 .opt-btn {
     padding: 14px 16px;
     border: 1.5px solid var(--border);
-    background: rgba(255, 255, 255, 0.85);
-    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.88);
+    border-radius: 16px;
     cursor: pointer;
     font-family: inherit;
     font-size: 0.95rem;
     font-weight: 500;
     color: var(--text);
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, background 0.2s, box-shadow 0.22s;
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s, background 0.25s, box-shadow 0.28s;
     text-align: left;
-    animation: popUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: cloudTextAppear 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .opt-btn:hover {
     transform: translateY(-3px);
     border-color: var(--accent);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+    background: #fff;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
 }
 
 .opt-btn.active {
     border-color: var(--accent);
     background: var(--accent-soft);
     font-weight: 600;
-    box-shadow: 0 6px 16px var(--accent-soft);
+    box-shadow: 0 8px 18px var(--accent-soft);
     transform: translateY(-2px);
 }
 
-/* Healing Reply Box */
+/* Cloud-styled Healing Reply Bubble */
 .reply-box {
-    background: var(--accent-soft);
+    position: relative;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), var(--accent-soft));
+    border: 1px solid rgba(255, 255, 255, 0.9);
     border-left: 4px solid var(--accent);
-    padding: 14px 18px;
-    border-radius: 12px;
+    padding: 15px 20px;
+    border-radius: 18px;
     margin: 16px 0;
     font-style: italic;
-    animation: popUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    box-shadow: 0 8px 24px rgba(31, 41, 35, 0.04);
+    animation: cloudGlideText 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .nav-actions {
@@ -290,16 +421,16 @@ body {
     cursor: pointer;
     font-weight: 600;
     box-shadow: 0 8px 20px var(--accent-soft);
-    transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.24s;
 }
 
 .btn-primary:hover {
     transform: translateY(-2px);
-    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.12);
 }
 
 .btn-secondary {
-    background: rgba(255, 255, 255, 0.7);
+    background: rgba(255, 255, 255, 0.78);
     color: var(--muted);
     border: 1px solid var(--border);
     padding: 11px 18px;
@@ -307,13 +438,14 @@ body {
     font-family: inherit;
     cursor: pointer;
     font-size: 0.92rem;
-    transition: all 0.2s;
+    transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-secondary:hover {
     background: #fff;
     color: var(--text);
     border-color: var(--accent);
+    transform: translateY(-1px);
 }
 
 .form-row { margin-bottom: 16px; }
@@ -329,11 +461,11 @@ select, textarea, input {
     padding: 11px 14px;
     border: 1.5px solid var(--border);
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.92);
     font-family: inherit;
     font-size: 0.95rem;
     color: var(--text);
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition: border-color 0.25s, box-shadow 0.25s;
 }
 
 select:focus, textarea:focus, input:focus {
@@ -342,34 +474,68 @@ select:focus, textarea:focus, input:focus {
     box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-/* Breathing Loading Screen */
+/* Cloud Breathing Loading Screen */
 .loading-screen {
     text-align: center;
-    padding: 56px 24px;
+    padding: 58px 24px;
 }
 
-.breathing-orb {
-    width: 92px;
-    height: 92px;
-    margin: 0 auto 24px;
+.cloud-loader {
+    position: relative;
+    width: 160px;
+    height: 70px;
+    margin: 0 auto 28px;
+    animation: cloudHover 3s ease-in-out infinite;
+}
+
+.cloud-loader-body {
+    width: 130px;
+    height: 46px;
+    margin: 18px auto 0;
+    background: #fff;
+    border-radius: 999px;
+    box-shadow: 0 12px 32px var(--accent-soft);
+    position: relative;
+}
+
+.cloud-loader-body::before,
+.cloud-loader-body::after {
+    content: '';
+    position: absolute;
+    background: #fff;
     border-radius: 50%;
-    background: radial-gradient(circle, var(--accent) 0%, var(--accent-soft) 70%);
-    animation: breathe 2.4s ease-in-out infinite;
-    box-shadow: 0 0 40px var(--accent-soft);
 }
 
-@keyframes breathe {
-    0%, 100% { transform: scale(0.88); opacity: 0.75; }
-    50% { transform: scale(1.16); opacity: 1; }
+.cloud-loader-body::before {
+    width: 66px;
+    height: 66px;
+    top: -32px;
+    left: 20px;
+}
+
+.cloud-loader-body::after {
+    width: 48px;
+    height: 48px;
+    top: -20px;
+    right: 20px;
+}
+
+@keyframes cloudHover {
+    0%, 100% { transform: translateY(0) scale(0.97); }
+    50% { transform: translateY(-10px) scale(1.04); }
+}
+
+.cloud-text-fade {
+    animation: cloudTextAppear 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Map & Route */
 #map {
     height: 360px;
-    border-radius: 16px;
+    border-radius: 18px;
     margin: 18px 0;
     border: 1px solid var(--border);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.05);
 }
 
 .route-summary {
@@ -377,26 +543,28 @@ select:focus, textarea:focus, input:focus {
     gap: 14px;
     flex-wrap: wrap;
     padding: 14px 18px;
-    background: var(--accent-soft);
-    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    border-radius: 16px;
     margin-bottom: 16px;
     font-size: 0.92rem;
+    animation: cloudGlideText 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .place-card {
     background: rgba(255, 255, 255, 0.9);
     border: 1.5px solid var(--border);
-    border-radius: 16px;
+    border-radius: 18px;
     padding: 18px;
     margin-bottom: 14px;
-    transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
-    animation: popUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s, box-shadow 0.28s;
+    animation: cloudTextAppear 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .place-card:hover {
-    transform: translateY(-3px);
+    transform: translateY(-4px);
     border-color: var(--accent);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.07);
 }
 
 .badge {
@@ -415,7 +583,7 @@ select:focus, textarea:focus, input:focus {
     border: 1px solid #f5d88c;
     color: #7c5806;
     padding: 14px 18px;
-    border-radius: 12px;
+    border-radius: 14px;
     margin-bottom: 14px;
 }
 
@@ -424,13 +592,13 @@ select:focus, textarea:focus, input:focus {
     position: fixed;
     inset: 0;
     background: rgba(20, 25, 22, 0.45);
-    backdrop-filter: blur(6px);
+    backdrop-filter: blur(8px);
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 16px;
     z-index: 1000;
-    animation: fadeInModal 0.25s ease both;
+    animation: fadeInModal 0.28s ease both;
 }
 
 @keyframes fadeInModal {
@@ -442,7 +610,7 @@ select:focus, textarea:focus, input:focus {
     width: 100%;
     max-width: 520px;
     margin: 0;
-    animation: popUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: cloudTextAppear 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .tag-pill {
