@@ -1,4 +1,5 @@
 const state = {
+    currentStep: 0,
     ageGroup: '18-22',
     theme: 'neutral',
     lat: 10.7769,
@@ -80,16 +81,19 @@ document.getElementById('btn-gps').addEventListener('click', () => {
 function renderOptions(containerId, items, stateKey, replyId, nextBtnId) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
-    items.forEach(item => {
+    items.forEach((item, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'opt-btn';
+        btn.style.animationDelay = `${idx * 55}ms`;
         btn.textContent = item.label;
         btn.onclick = () => {
             container.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             state[stateKey] = item.id;
             const replyBox = document.getElementById(replyId);
+            replyBox.classList.add('hidden');
+            void replyBox.offsetWidth;
             replyBox.textContent = item.reply;
             replyBox.classList.remove('hidden');
             document.getElementById(nextBtnId).classList.remove('hidden');
@@ -106,6 +110,33 @@ renderOptions('companion-options', COMPANIONS, 'companion', 'reply-4', 'next-4')
 function updateProgress(step) {
     const pct = Math.min(100, Math.round(((step + 1) / 6) * 100));
     document.getElementById('progress-bar').style.width = pct + '%';
+
+    const dots = document.querySelectorAll('#step-dots .step-dot');
+    dots.forEach((dot, idx) => {
+        dot.classList.remove('active', 'done');
+        if (idx < step) dot.classList.add('done');
+        else if (idx === step) dot.classList.add('active');
+    });
+}
+
+function showCardWithTransition(hideEl, showEl, isForward = true) {
+    if (hideEl && !hideEl.classList.contains('hidden')) {
+        hideEl.classList.remove('anim-enter-next', 'anim-enter-prev');
+        hideEl.classList.add('anim-exit');
+        setTimeout(() => {
+            hideEl.classList.add('hidden');
+            hideEl.classList.remove('anim-exit');
+            revealCard(showEl, isForward);
+        }, 180);
+    } else {
+        revealCard(showEl, isForward);
+    }
+}
+
+function revealCard(el, isForward) {
+    el.classList.remove('hidden', 'anim-enter-next', 'anim-enter-prev');
+    void el.offsetWidth;
+    el.classList.add(isForward ? 'anim-enter-next' : 'anim-enter-prev');
 }
 
 function goToStep(step) {
@@ -119,11 +150,13 @@ function goToStep(step) {
             state.lng = parseFloat(distVal[1]);
         }
     }
-    for (let i = 0; i <= 4; i++) {
-        document.getElementById('step-' + i).classList.add('hidden');
-    }
-    document.getElementById('step-' + step).classList.remove('hidden');
+
+    const isForward = step >= state.currentStep;
+    const prevEl = document.getElementById('step-' + state.currentStep);
+    const nextEl = document.getElementById('step-' + step);
+    state.currentStep = step;
     updateProgress(step);
+    showCardWithTransition(prevEl, nextEl, isForward);
 }
 
 function skipReason() {
@@ -135,9 +168,10 @@ let mapInstance = null;
 
 async function submitJourney() {
     state.note = document.getElementById('noteInput').value;
-    document.getElementById('step-4').classList.add('hidden');
-    document.getElementById('step-loading').classList.remove('hidden');
+    const step4 = document.getElementById('step-4');
+    const loadingEl = document.getElementById('step-loading');
     updateProgress(5);
+    showCardWithTransition(step4, loadingEl, true);
 
     const clientHour = state.hourOverride !== '' ? parseInt(state.hourOverride, 10) : new Date().getHours();
 
@@ -158,11 +192,11 @@ async function submitJourney() {
                 hour: clientHour
             })
         }).then(r => r.json()),
-        new Promise(resolve => setTimeout(resolve, 2000))
+        new Promise(resolve => setTimeout(resolve, 2100))
     ]);
 
-    document.getElementById('step-loading').classList.add('hidden');
-    document.getElementById('step-result').classList.remove('hidden');
+    const resultEl = document.getElementById('step-result');
+    showCardWithTransition(loadingEl, resultEl, true);
 
     document.getElementById('result-title').textContent = `Gợi ý cho trạng thái: ${res.emotionGroupName}`;
     const openings = [
@@ -194,7 +228,7 @@ async function submitJourney() {
         <span>🛵 <strong>Di chuyển ước tính:</strong> ~${res.estMinutes} phút (bạn có thể chọn đi theo hoặc ghé 1 điểm bất kỳ)</span>
     `;
 
-    renderMapAndPlaces(res.places);
+    setTimeout(() => renderMapAndPlaces(res.places), 250);
 }
 
 function renderMapAndPlaces(places) {
@@ -223,13 +257,14 @@ function renderMapAndPlaces(places) {
 
         const card = document.createElement('div');
         card.className = 'place-card';
+        card.style.animationDelay = `${idx * 110}ms`;
         card.innerHTML = `
             <div style="font-size:0.82rem; color:var(--accent); font-weight:600; margin-bottom:4px;">${stageLabel}</div>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <strong style="font-size:1.05rem;">${idx + 1}. ${p.name}</strong>
+                <strong style="font-size:1.06rem;">${idx + 1}. ${p.name}</strong>
                 <span class="badge">Cách bạn ${p.distance_km} km</span>
             </div>
-            <div style="margin: 6px 0;">
+            <div style="margin: 8px 0;">
                 <span class="badge">${p.category}</span>
                 <span class="badge">${p.district}</span>
                 ${p.is_24h ? '<span class="badge">🌙 Mở đêm / 24h</span>' : ''}
@@ -238,11 +273,11 @@ function renderMapAndPlaces(places) {
             </div>
             <p style="margin: 6px 0; color: var(--muted); font-size: 0.92rem;">${p.description}</p>
             ${p.suggested_activity ? `<p style="margin: 6px 0; font-size: 0.9rem;">✨ <em>Gợi ý nhỏ: ${p.suggested_activity}</em></p>` : ''}
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:12px;">
                 <small style="color:var(--muted);">📍 ${p.address}</small>
                 <div style="display:flex; gap:8px;">
-                    <a href="${gmapsUrl}" target="_blank" class="btn-secondary" style="padding:6px 12px; font-size:0.85rem; text-decoration:none;">🧭 Chỉ đường</a>
-                    <button type="button" class="btn-primary btn-fb" style="padding:6px 12px; font-size:0.85rem;">⭐ Đánh giá</button>
+                    <a href="${gmapsUrl}" target="_blank" class="btn-secondary" style="padding:7px 14px; font-size:0.85rem; text-decoration:none;">🧭 Chỉ đường</a>
+                    <button type="button" class="btn-primary btn-fb" style="padding:7px 14px; font-size:0.85rem;">⭐ Đánh giá</button>
                 </div>
             </div>
         `;
@@ -251,7 +286,7 @@ function renderMapAndPlaces(places) {
     });
 
     if (routeCoords.length > 1) {
-        L.polyline(routeCoords, { color: '#6c8b74', weight: 3, dashArray: '6, 6' }).addTo(mapInstance);
+        L.polyline(routeCoords, { color: '#557a61', weight: 3.5, dashArray: '6, 6' }).addTo(mapInstance);
     }
 }
 
@@ -270,14 +305,21 @@ document.querySelectorAll('#fb-tag-pills .tag-pill').forEach(pill => {
     });
 });
 
+document.getElementById('feedback-modal').addEventListener('click', e => {
+    if (e.target.id === 'feedback-modal') closeFeedback();
+});
+
 function openFeedback(place) {
     state.selectedPlaceId = place.id;
     selectedMoodFit = '';
     document.querySelectorAll('#fb-mood-options .opt-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('#fb-tag-pills .tag-pill').forEach(p => p.classList.remove('active'));
     document.getElementById('fb-place-name').textContent = place.name;
-    document.getElementById('feedback-card').classList.remove('hidden');
-    document.getElementById('feedback-card').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('feedback-modal').classList.remove('hidden');
+}
+
+function closeFeedback() {
+    document.getElementById('feedback-modal').classList.add('hidden');
 }
 
 async function submitFeedback() {
@@ -300,5 +342,5 @@ async function submitFeedback() {
     }).then(r => r.json());
 
     alert(res.message || 'Cảm ơn bạn!');
-    document.getElementById('feedback-card').classList.add('hidden');
+    closeFeedback();
 }

@@ -8,17 +8,30 @@
     <link rel="stylesheet" href="assets/style.css">
 </head>
 <body class="theme-neutral">
+<div class="ambient-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+</div>
+
 <div class="container">
     <div class="header">
         <h1>🌿 Web Hành Trình</h1>
-        <p style="color: var(--muted); margin: 0;">Một góc nhỏ lắng nghe cảm xúc và gợi ý lộ trình bình yên dành riêng cho bạn</p>
+        <p>Một góc nhỏ lắng nghe cảm xúc và gợi ý lộ trình bình yên dành riêng cho bạn</p>
+        <div class="step-dots" id="step-dots">
+            <span class="step-dot active"></span>
+            <span class="step-dot"></span>
+            <span class="step-dot"></span>
+            <span class="step-dot"></span>
+            <span class="step-dot"></span>
+            <span class="step-dot"></span>
+        </div>
         <div class="progress-wrap">
             <div class="progress-bar" id="progress-bar"></div>
         </div>
     </div>
 
     <!-- Bước 0: Thiết lập ban đầu -->
-    <div id="step-0" class="card">
+    <div id="step-0" class="card anim-enter-next">
         <h2>Bước 0: Thiết lập ban đầu</h2>
         <div class="form-row">
             <label>Độ tuổi của bạn</label>
@@ -127,15 +140,16 @@
         </div>
     </div>
 
-    <!-- Bước 5: Màn hình chờ 2 giây -->
+    <!-- Bước 5: Màn hình chờ 2 giây với nhịp thở -->
     <div id="step-loading" class="card loading-screen hidden">
-        <h3 id="loading-title">⏳ Đang gói ghém một góc nhỏ bình yên dành riêng cho bạn...</h3>
-        <p style="color: var(--muted);">Chờ mình một xíu nhé, mọi chuyện rồi sẽ nhẹ nhàng hơn thôi.</p>
+        <div class="breathing-orb"></div>
+        <h3 id="loading-title" style="font-family: 'Playfair Display', serif; font-size: 1.4rem;">Đang gói ghém một góc nhỏ bình yên dành riêng cho bạn...</h3>
+        <p id="loading-sub" style="color: var(--muted);">Hít vào thật sâu... Chờ mình một xíu nhé, mọi chuyện rồi sẽ nhẹ nhàng hơn thôi.</p>
     </div>
 
     <!-- Kết quả & Bản đồ -->
     <div id="step-result" class="card hidden">
-        <h2 id="result-title">Hành trình dành riêng cho bạn</h2>
+        <h2 id="result-title" style="font-family: 'Playfair Display', serif; font-size: 1.55rem;">Hành trình dành riêng cho bạn</h2>
         <div id="opening-msg" class="reply-box"></div>
         <div id="care-box" class="reply-box hidden"></div>
         <div id="safety-box" class="safety-box hidden"></div>
@@ -150,9 +164,15 @@
         </div>
     </div>
 
-    <!-- Card Đánh giá 2 lớp -->
-    <div id="feedback-card" class="card hidden">
-        <h3>Đánh giá trải nghiệm: <span id="fb-place-name"></span></h3>
+    <div class="footer">
+        Web Hành Trình V2 (BA & DA) • <a href="insights.php">📊 Xem thống kê DA Insights</a>
+    </div>
+</div>
+
+<!-- Modal Đánh giá 2 lớp -->
+<div id="feedback-modal" class="modal-backdrop hidden">
+    <div class="card modal-card">
+        <h3 style="margin-top: 0;">Đánh giá trải nghiệm: <span id="fb-place-name" style="color: var(--accent);"></span></h3>
         <div class="form-row">
             <label>1. Địa điểm này có hợp mood/cảm xúc của bạn không?</label>
             <div class="grid-options" id="fb-mood-options">
@@ -184,12 +204,8 @@
         </div>
         <div class="nav-actions">
             <button type="button" class="btn-primary" onclick="submitFeedback()">Gửi đánh giá</button>
-            <button type="button" class="btn-secondary" onclick="document.getElementById('feedback-card').classList.add('hidden')">Đóng</button>
+            <button type="button" class="btn-secondary" onclick="closeFeedback()">Đóng</button>
         </div>
-    </div>
-
-    <div class="footer">
-        Web Hành Trình V2 (BA & DA) • <a href="insights.php">📊 Xem thống kê DA Insights</a>
     </div>
 </div>
 
