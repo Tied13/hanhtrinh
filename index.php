@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Web Hành Trình — Chạm Cảm Xúc & Gợi Ý Điểm Đến</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="assets/style.css?v=6">
+    <link rel="stylesheet" href="assets/style.css?v=7">
 </head>
 <body class="theme-neutral">
 <div class="sky-layer" aria-hidden="true">
@@ -57,9 +57,9 @@
         <div class="form-row">
             <label>Giao diện màu sắc (Theme)</label>
             <div class="grid-options" id="theme-options">
-                <button type="button" class="opt-btn active" data-theme="neutral">🌿 Trung tính (Tự chọn)</button>
-                <button type="button" class="opt-btn" data-theme="male">🌊 Dịu mát (Nam)</button>
-                <button type="button" class="opt-btn" data-theme="female">🌸 Ấm áp (Nữ)</button>
+                <button type="button" class="opt-btn active" data-theme="neutral"><span class="swatch" style="background:#2c5e43;"></span> Rừng rêu (Trung tính)</button>
+                <button type="button" class="opt-btn" data-theme="male"><span class="swatch" style="background:#1d4e7a;"></span> Đại dương (Nam)</button>
+                <button type="button" class="opt-btn" data-theme="female"><span class="swatch" style="background:#a63a46;"></span> Hoa hồng trầm (Nữ)</button>
             </div>
         </div>
         <div class="form-row">
@@ -137,7 +137,7 @@
 
     <!-- Bước 3 -->
     <div id="step-3" class="card hidden">
-        <h2>Bước 3: Mức pin xã hội của bạn lúc này?</h2>
+        <h2>Bước 3: Lúc này bạn muốn không gian quanh mình thế nào?</h2>
         <div class="grid-options" id="battery-options"></div>
         <div id="reply-3" class="reply-box hidden"></div>
         <div class="nav-actions">
@@ -241,6 +241,6 @@
 <div id="toast" class="toast hidden"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="assets/app.js?v=6"></script>
+<script src="assets/app.js?v=7"></script>
 </body>
 </html>

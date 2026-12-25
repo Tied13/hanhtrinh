@@ -20,7 +20,7 @@ const CLOUD_WHISPERS = {
     0: '☁️ Chọn nhẹ một tông màu và để tụi mình đồng hành cùng bạn nhé.',
     1: '☁️ Gió đang thổi nhè nhẹ... Hôm nay lòng bạn đang ở trạng thái nào?',
     2: '☁️ Mây trôi chậm lại một chút để lắng nghe câu chuyện của bạn.',
-    3: '☁️ Mức pin hôm nay thế nào cũng ổn, chỉ cần chọn đúng nhịp của bạn.',
+    3: '☁️ Chọn một bầu không khí khiến bạn thấy dễ thở nhất lúc này.',
     4: '☁️ Đi một mình hay đi cùng ai đều có nét bình yên riêng.',
     5: '☁️ Đám mây đang tìm kiếm những điểm dừng chân gần bạn nhất...'
 };
@@ -71,9 +71,9 @@ const STEP2_BY_EMOTION = {
 };
 
 const BATTERIES = [
-    { id: 'low', label: '🪫 Cạn pin (Yên tĩnh)', reply: 'Social battery đang yếu — mình chỉ muốn trốn vào một góc nhỏ thật yên, không phải nói chuyện với ai.' },
-    { id: 'half', label: '🔋 Nửa pin (Vừa phải)', reply: 'Muốn ra ngoài hít thở, nghe chút tiếng người rì rầm cho đỡ trống trải nhưng vẫn thật dễ chịu.' },
-    { id: 'full', label: '⚡ Đầy pin (Giải tỏa)', reply: 'Muốn hòa vào chỗ đông vui, vận động hoặc ăn một bữa thật đã để ‘xả’ hết mọi suy nghĩ.' }
+    { id: 'low', label: '🤫 Một góc thật yên, ít tiếng ồn', reply: 'Mình sẽ ưu tiên những nơi thật tĩnh lặng, ánh sáng dịu để bạn thoải mái ở một mình hoặc trò chuyện khẽ.' },
+    { id: 'half', label: '☕ Thoáng nhẹ, có chút rì rầm dễ chịu', reply: 'Không quá vắng cũng chẳng ồn ào, vừa đủ nghe tiếng phố xá hoặc nhạc nhẹ cho lòng đỡ trống.' },
+    { id: 'full', label: '🎉 Rộn ràng, có hoạt động để giải tỏa', reply: 'Chọn những nơi đông vui, có vận động hoặc ăn uống rôm rả để xả hết năng lượng nhé!' }
 ];
 
 const COMPANIONS = [
@@ -224,7 +224,7 @@ const STEP_TITLES = [
     'Bước 0 / 5 • Thiết lập ban đầu',
     'Bước 1 / 5 • Chạm cảm xúc',
     'Bước 2 / 5 • Lắng nghe câu chuyện',
-    'Bước 3 / 5 • Đo pin xã hội',
+    'Bước 3 / 5 • Không gian mong muốn',
     'Bước 4 / 5 • Bạn đồng hành',
     'Bước 5 / 5 • Gợi ý lộ trình'
 ];
