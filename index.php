@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Web Hành Trình — Chạm Cảm Xúc & Gợi Ý Điểm Đến</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="assets/style.css?v=5">
+    <link rel="stylesheet" href="assets/style.css?v=6">
 </head>
 <body class="theme-neutral">
 <div class="sky-layer" aria-hidden="true">
@@ -25,13 +25,14 @@
             <div class="cloud-whisper" id="cloud-whisper">☁️ Chọn nhẹ một tông màu và để tụi mình đồng hành cùng bạn nhé.</div>
         </div>
         <div class="step-dots" id="step-dots">
-            <span class="step-dot active"></span>
-            <span class="step-dot"></span>
-            <span class="step-dot"></span>
-            <span class="step-dot"></span>
-            <span class="step-dot"></span>
-            <span class="step-dot"></span>
+            <span class="step-dot active" title="Thiết lập"></span>
+            <span class="step-dot" title="Cảm xúc"></span>
+            <span class="step-dot" title="Lý do"></span>
+            <span class="step-dot" title="Pin xã hội"></span>
+            <span class="step-dot" title="Đồng hành"></span>
+            <span class="step-dot" title="Hành trình"></span>
         </div>
+        <div class="step-label-pill" id="step-label-pill">Bước 0 / 5 • Thiết lập ban đầu</div>
         <div class="progress-wrap">
             <div class="progress-bar" id="progress-bar"></div>
         </div>
@@ -73,6 +74,7 @@
                 <option value="10.7556,106.6660">Quận 5</option>
                 <option value="10.7290,106.7200">Quận 7 (Phú Mỹ Hưng)</option>
                 <option value="10.7710,106.6690">Quận 10</option>
+                <option value="10.7429,106.6122">Quận Bình Tân (Khu Tên Lửa / AEON Mall)</option>
                 <option value="10.8030,106.7120">Bình Thạnh</option>
                 <option value="10.7990,106.6850">Phú Nhuận</option>
                 <option value="10.7960,106.6550">Tân Bình</option>
@@ -239,6 +241,6 @@
 <div id="toast" class="toast hidden"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="assets/app.js?v=5"></script>
+<script src="assets/app.js?v=6"></script>
 </body>
 </html>

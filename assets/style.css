@@ -314,6 +314,30 @@ body.sky-rainy .rain-layer {
 
 .step-dot.done { background: var(--accent); opacity: 0.6; }
 
+.step-label-pill {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.02em;
+    margin-bottom: 6px;
+}
+
+.btn-save {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 11px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.btn-save.saved {
+    background: #fde8e8;
+    border-color: #e57373;
+    color: #c62828;
+    font-weight: 600;
+}
+
 .progress-wrap {
     background: rgba(255, 255, 255, 0.55);
     height: 6px;

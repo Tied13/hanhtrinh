@@ -82,8 +82,10 @@ foreach ($curatedPlaces as &$cp) {
 }
 unset($cp);
 
-// Lấy thêm điểm thực tế quanh tọa độ người dùng từ OpenStreetMap Overpass
-$livePlaces = fetchLiveNearbyPlaces($lat, $lng, $groupId, $companion, $weather, $isLateNight, 3500);
+// Lấy thêm điểm thực tế quanh tọa độ người dùng (Google Places API New hoặc Overpass fallback)
+$liveResp = fetchLiveNearbyPlaces($lat, $lng, $groupId, $companion, $weather, $isLateNight, 3500);
+$liveProvider = $liveResp['provider'] ?? 'overpass_osm';
+$livePlaces = $liveResp['places'] ?? [];
 
 // Gộp kho địa điểm và loại trùng tên
 $places = $curatedPlaces;
@@ -112,7 +114,9 @@ foreach ($feedbacks as $fb) {
 
 foreach ($places as &$p) {
     $p['distance_km'] = haversineKm($lat, $lng, $p['lat'], $p['lng']);
-    $p['gmaps_search_url'] = 'https://www.google.com/maps/search/?api=1&query=' . urlencode($p['name'] . ' ' . $p['address']);
+    if (empty($p['gmaps_search_url'])) {
+        $p['gmaps_search_url'] = 'https://www.google.com/maps/search/?api=1&query=' . urlencode($p['name'] . ' ' . $p['address']);
+    }
     $pid = $p['id'];
     if (isset($fbStats[$pid])) {
         $cnt = $fbStats[$pid]['count'];
@@ -268,6 +272,7 @@ echo json_encode([
     'fallbackNote' => $fallbackNote,
     'totalRouteKm' => $totalRouteKm,
     'estMinutes' => $estMinutes,
+    'liveProvider' => $liveProvider,
     'liveMapCount' => count($livePlaces),
     'places' => $picked,
     'moreNearby' => $moreNearby,

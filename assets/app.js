@@ -220,9 +220,21 @@ function updateCloudWhisper(text) {
     el.style.animation = 'cloudGlideText 0.9s cubic-bezier(0.16, 1, 0.3, 1) both';
 }
 
+const STEP_TITLES = [
+    'Bước 0 / 5 • Thiết lập ban đầu',
+    'Bước 1 / 5 • Chạm cảm xúc',
+    'Bước 2 / 5 • Lắng nghe câu chuyện',
+    'Bước 3 / 5 • Đo pin xã hội',
+    'Bước 4 / 5 • Bạn đồng hành',
+    'Bước 5 / 5 • Gợi ý lộ trình'
+];
+
 function updateProgress(step) {
     const pct = Math.min(100, Math.round(((step + 1) / 6) * 100));
     document.getElementById('progress-bar').style.width = pct + '%';
+
+    const labelEl = document.getElementById('step-label-pill');
+    if (labelEl && STEP_TITLES[step]) labelEl.textContent = STEP_TITLES[step];
 
     const dots = document.querySelectorAll('#step-dots .step-dot');
     dots.forEach((dot, idx) => {
@@ -354,12 +366,13 @@ async function submitJourney(isShuffle = false) {
     const totalKm = osrm.distance_km || res.totalRouteKm;
     const estMin = osrm.duration_min || res.estMinutes;
     const routeSrc = osrm.source === 'osrm' ? 'Đường thực tế OSRM' : 'Ước lượng';
+    const providerLabel = res.liveProvider === 'google_places_new' ? 'Google Places API (New)' : 'Bản đồ thực tế & Kho chọn lọc';
 
     document.getElementById('route-summary').innerHTML = `
         <span>🗺️ <strong>Lộ trình:</strong> ${res.places.length} điểm chính</span>
         <span>📏 <strong>Quãng đường (${routeSrc}):</strong> ~${totalKm} km</span>
         <span>🛵 <strong>Di chuyển:</strong> ~${estMin} phút</span>
-        ${res.liveMapCount > 0 ? `<span>📡 <strong>Điểm quanh đây trên bản đồ:</strong> +${res.liveMapCount} điểm</span>` : ''}
+        <span>🌐 <strong>Nguồn dữ liệu:</strong> ${providerLabel}</span>
     `;
 
     setTimeout(() => renderMapAndPlaces(res.places, res.moreNearby || [], osrm.geometry), 280);
@@ -401,10 +414,15 @@ function renderMapAndPlaces(places, moreNearby, routeGeometry) {
         );
 
         const stageLabel = STAGE_LABELS[p.stage] || `Điểm dừng ${idx + 1}`;
+        const googleRatingBadge = p.google_rating
+            ? `<span class="badge">🌟 Google ${p.google_rating} (${p.google_rating_count || 0})</span>`
+            : '';
         const ratingBadge = p.avg_stars
             ? `<span class="badge">⭐ ${p.avg_stars}/5 (${p.mood_fit_pct}% hợp mood)</span>`
             : '';
         const vibeHtml = (p.vibe_tags || []).map(t => `<span class="badge">${t}</span>`).join('');
+        const savedIds = JSON.parse(localStorage.getItem('savedPlaces') || '[]');
+        const isSaved = savedIds.includes(p.id);
 
         const card = document.createElement('div');
         card.className = 'place-card';
@@ -419,6 +437,7 @@ function renderMapAndPlaces(places, moreNearby, routeGeometry) {
                 <span class="badge">${p.category}</span>
                 <span class="badge">${p.district}</span>
                 ${p.is_24h ? '<span class="badge">🌙 Mở đêm / 24h</span>' : ''}
+                ${googleRatingBadge}
                 ${ratingBadge}
                 ${vibeHtml}
             </div>
@@ -427,12 +446,14 @@ function renderMapAndPlaces(places, moreNearby, routeGeometry) {
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:12px;">
                 <small style="color:var(--muted);">📍 ${p.address}</small>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn-save ${isSaved ? 'saved' : ''}">${isSaved ? '❤️ Đã lưu' : '🤍 Lưu'}</button>
                     <a href="${gmapsView}" target="_blank" class="btn-secondary" style="padding:7px 12px; font-size:0.84rem; text-decoration:none;">🗺️ Xem Google Maps</a>
                     <a href="${gmapsDir}" target="_blank" class="btn-secondary" style="padding:7px 12px; font-size:0.84rem; text-decoration:none;">🧭 Chỉ đường</a>
                     <button type="button" class="btn-primary btn-fb" style="padding:7px 14px; font-size:0.84rem;">⭐ Đánh giá</button>
                 </div>
             </div>
         `;
+        card.querySelector('.btn-save').onclick = (e) => toggleSavePlace(p.id, e.currentTarget);
         card.querySelector('.btn-fb').onclick = () => openFeedback(p);
         list.appendChild(card);
     });
@@ -544,6 +565,26 @@ async function submitFeedback() {
     showToast(res.message || 'Cảm ơn bạn đã chia sẻ!');
     closeFeedback();
 }
+
+function toggleSavePlace(placeId, btnEl) {
+    let saved = JSON.parse(localStorage.getItem('savedPlaces') || '[]');
+    if (saved.includes(placeId)) {
+        saved = saved.filter(id => id !== placeId);
+        btnEl.classList.remove('saved');
+        btnEl.textContent = '🤍 Lưu';
+        showToast('Đã bỏ khỏi danh sách yêu thích.');
+    } else {
+        saved.push(placeId);
+        btnEl.classList.add('saved');
+        btnEl.textContent = '❤️ Đã lưu';
+        showToast('❤️ Đã lưu điểm đến vào bộ sưu tập của bạn!');
+    }
+    localStorage.setItem('savedPlaces', JSON.stringify(saved));
+}
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeFeedback();
+});
 
 applyAtmosphere();
 fetchLiveWeather(state.lat, state.lng);

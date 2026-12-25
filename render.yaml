@@ -4,3 +4,6 @@ services:
     env: docker
     plan: free
     autoDeploy: true
+    envVars:
+      - key: GOOGLE_PLACES_API_KEY
+        sync: false
